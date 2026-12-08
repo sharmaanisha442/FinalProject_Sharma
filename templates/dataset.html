@@ -1,7 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Load Dataset{% endblock %}
-{% block crumb %}Load Dataset{% endblock %}
-{% block eyebrow %}Data loading{% endblock %}
 {% block heading %}Load Dataset{% endblock %}
 {% block lead %}Upload the student performance file as CSV or Excel. Each row is validated before it is stored in SQLite.{% endblock %}
 {% block content %}
@@ -11,10 +9,11 @@
     <form method="post" enctype="multipart/form-data">
       <label for="file">Dataset file (.csv or .xlsx, up to 2 MB)</label>
       <input id="file" type="file" name="file" accept=".csv,.xlsx">
-      <div style="display:flex;gap:16px;margin:10px 0 12px;font-size:13px">
-        <label style="font-weight:400"><input type="radio" name="mode" value="replace" checked style="width:auto"> Replace current data</label>
-        <label style="font-weight:400"><input type="radio" name="mode" value="merge" style="width:auto"> Merge (update matching IDs)</label>
-      </div>
+      <fieldset class="import-mode">
+        <legend>Import mode</legend>
+        <label><input type="radio" name="mode" value="replace" checked> Replace current data</label>
+        <label><input type="radio" name="mode" value="merge"> Merge (update matching IDs)</label>
+      </fieldset>
       <button class="btn" type="submit">Load dataset</button>
     </form>
     <form method="post" action="{{ url_for('reset_dataset') }}" style="margin-top:10px">
@@ -53,7 +52,7 @@
 {% endif %}
 <div class="card">
   <div class="card-head"><h2>Preview (first {{ preview|length }} of {{ record_count }} records)</h2><a href="{{ url_for('explorer') }}">Open full table &rsaquo;</a></div>
-  <div class="scroll">
+  <div class="scroll" tabindex="0" role="region" aria-label="Dataset preview">
   <table class="compact"><thead><tr>{% for key, (csv, label) in fields.items() %}<th class="{{ 'num' if key not in ('student_id','program','grade') }}" title="{{ csv }}">{{ label }}</th>{% endfor %}</tr></thead><tbody>
   {% for r in preview %}<tr>{% for key in fields %}<td class="{{ 'num' if key not in ('student_id','program','grade') }}">{% if key == 'grade' %}<span class="grade {{ r.grade }}">{{ r.grade }}</span>{% elif r[key] is float %}{{ '%g'|format(r[key]) }}{% else %}{{ r[key] }}{% endif %}</td>{% endfor %}</tr>
   {% else %}<tr><td colspan="10" class="empty">No records loaded.</td></tr>{% endfor %}

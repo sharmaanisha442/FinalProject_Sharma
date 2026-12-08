@@ -1,7 +1,5 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Edit ' ~ editing.student_id if editing else 'Add Student' }}{% endblock %}
-{% block crumb %}{{ 'Edit student' if editing else 'Add Student' }}{% endblock %}
-{% block eyebrow %}Data entry{% endblock %}
 {% block heading %}{{ 'Edit ' ~ editing.student_id if editing else 'Add a Student' }}{% endblock %}
 {% block lead %}All fields are required. Overall score and grade are calculated for you (30% assignment + 30% midterm + 40% final).{% endblock %}
 {% block content %}

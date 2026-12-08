@@ -1,7 +1,5 @@
 {% extends "base.html" %}
 {% block title %}{{ s.student_id }}{% endblock %}
-{% block crumb %}Student Explorer &rsaquo; {{ s.student_id }}{% endblock %}
-{% block eyebrow %}Student record{% endblock %}
 {% block heading %}{{ s.student_id }} &middot; {{ s.program }}, Year {{ s.academic_year }}{% endblock %}
 {% block lead %}How this student compares with the whole class and with their own program.{% endblock %}
 {% block content %}
@@ -17,12 +15,12 @@
       <dt>Study hours / week</dt><dd>{{ '%g'|format(s.study_hours) }} <small class="hint">({{ '%+.1f'|format(ctx.diff_hours) }} vs. average)</small></dd>
       <dt>Attendance</dt><dd>{{ '%g'|format(s.attendance) }}% <small class="hint">({{ '%+.1f'|format(ctx.diff_attendance) }} vs. average)</small></dd></dl></div>
   <div class="card"><h2>Score breakdown</h2>
-    <table><thead><tr><th>Component</th><th class="num">Weight</th><th class="num">Score</th><th class="num">Points</th></tr></thead><tbody>
+    <div class="scroll" tabindex="0" role="region" aria-label="Score breakdown"><table><thead><tr><th>Component</th><th class="num">Weight</th><th class="num">Score</th><th class="num">Points</th></tr></thead><tbody>
       <tr><td>Assignment</td><td class="num">30%</td><td class="num">{{ '%g'|format(s.assignment_score) }}</td><td class="num">{{ '%.1f'|format(s.assignment_score*0.3) }}</td></tr>
       <tr><td>Midterm</td><td class="num">30%</td><td class="num">{{ '%g'|format(s.midterm_score) }}</td><td class="num">{{ '%.1f'|format(s.midterm_score*0.3) }}</td></tr>
       <tr><td>Final exam</td><td class="num">40%</td><td class="num">{{ '%g'|format(s.final_exam_score) }}</td><td class="num">{{ '%.1f'|format(s.final_exam_score*0.4) }}</td></tr>
       <tr><td><b>Overall</b></td><td class="num">100%</td><td></td><td class="num"><b>{{ '%g'|format(s.overall_score) }}</b></td></tr>
-    </tbody></table></div>
+    </tbody></table></div></div>
 </div>
 <div class="card">
   <div class="actions">

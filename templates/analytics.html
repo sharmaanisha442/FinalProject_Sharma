@@ -1,9 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Analytics{% endblock %}
-{% block crumb %}Analytics{% endblock %}
-{% block eyebrow %}Statistical summaries{% endblock %}
 {% block heading %}Analytics{% endblock %}
-{% block lead %}Calculated with pandas from every stored record (Explorer filters do not apply here). Pass = overall score of {{ pass_mark }} or higher.{% endblock %}
+{% block lead %}Scope includes all {{ record_count }} stored records. Passing starts at an overall score of {{ pass_mark }}.{% endblock %}
 {% block content %}
 {% if stats.count %}
 <div class="grid g4">
@@ -17,24 +15,24 @@
   <div class="stat"><span>Avg. weekly study hours</span><strong>{{ '%.2f'|format(stats.mean_hours) }}</strong><small>r = {{ '%.2f'|format(stats.r_hours) if stats.r_hours is not none else 'n/a' }} with overall{% if stats.slope is not none %} &middot; {{ '%+.2f'|format(stats.slope) }} pts/hr{% endif %}</small></div>
 </div>
 <div class="card"><h2>Average performance by program</h2>
-  <table><thead><tr><th>Program</th><th class="num">Students</th><th class="num">Avg. overall</th><th class="num">Median</th><th class="num">Avg. attendance</th><th class="num">Avg. study hrs</th><th class="num">Passed</th><th class="num">Pass rate</th></tr></thead><tbody>
+  <div class="scroll" tabindex="0" role="region" aria-label="Program statistics"><table><thead><tr><th>Program</th><th class="num">Students</th><th class="num">Avg. overall</th><th class="num">Median</th><th class="num">Avg. attendance</th><th class="num">Avg. study hrs</th><th class="num">Passed</th><th class="num">Pass rate</th></tr></thead><tbody>
   {% for g in stats.by_program|sort(attribute='mean', reverse=True) %}<tr><td>{{ g.program }}</td><td class="num">{{ g['count'] }}</td><td class="num"><b>{{ '%.2f'|format(g['mean']) }}</b></td><td class="num">{{ '%.2f'|format(g['median']) }}</td><td class="num">{{ '%.2f'|format(g.attendance) }}%</td><td class="num">{{ '%.2f'|format(g.hours) }}</td><td class="num">{{ g.passed }}</td><td class="num">{{ '%.1f'|format(g.pass_rate) }}%</td></tr>{% endfor %}
-  </tbody></table>
+  </tbody></table></div>
   <p class="hint" style="margin-top:8px">{{ stats.best_program.program }} has the highest average ({{ '%.2f'|format(stats.best_program['mean']) }}) and {{ stats.worst_program.program }} the lowest ({{ '%.2f'|format(stats.worst_program['mean']) }}), a gap of {{ '%.2f'|format(stats.best_program['mean'] - stats.worst_program['mean']) }} points.</p>
 </div>
 <div class="grid g2">
   <div class="card"><h2>Students per letter grade</h2>
-    <table><thead><tr><th>Grade</th><th>Overall band</th><th class="num">Students</th><th class="num">Share</th><th style="width:32%"></th></tr></thead><tbody>
+    <div class="scroll" tabindex="0" role="region" aria-label="Grade statistics"><table><thead><tr><th>Grade</th><th>Overall band</th><th class="num">Students</th><th class="num">Share</th><th style="width:32%"></th></tr></thead><tbody>
     {% for g in stats.grades %}<tr><td><span class="grade {{ g.grade }}">{{ g.grade }}</span></td><td style="white-space:nowrap">{{ g.band }}</td><td class="num">{{ g['count'] }}</td><td class="num">{{ '%.1f'|format(g.share) }}%</td><td><div class="bar"><i class="{{ g.grade }}" style="width:{{ g.share }}%"></i></div></td></tr>{% endfor %}
-    </tbody></table></div>
+    </tbody></table></div></div>
   <div class="card"><h2>Study-hour bands</h2>
-    <table><thead><tr><th>Weekly study hours</th><th class="num">Students</th><th class="num">Avg. overall</th><th class="num">Pass rate</th></tr></thead><tbody>
+    <div class="scroll" tabindex="0" role="region" aria-label="Study hour groups"><table><thead><tr><th>Weekly study hours</th><th class="num">Students</th><th class="num">Avg. overall</th><th class="num">Pass rate</th></tr></thead><tbody>
     {% for b in stats.hour_bands %}<tr><td>{{ b.label }}</td><td class="num">{{ b['count'] }}</td><td class="num">{{ '%.2f'|format(b['mean']) }}</td><td class="num">{{ '%.1f'|format(b.pass_rate) }}%</td></tr>{% endfor %}
-    </tbody></table>
-    <h2 style="margin-top:16px">By academic year</h2>
-    <table><thead><tr><th>Year</th><th class="num">Students</th><th class="num">Avg. overall</th><th class="num">Pass rate</th></tr></thead><tbody>
-    {% for g in stats.by_year %}<tr><td>Year {{ g.academic_year }}</td><td class="num">{{ g['count'] }}</td><td class="num">{{ '%.2f'|format(g['mean']) }}</td><td class="num">{{ '%.1f'|format(g.pass_rate) }}%</td></tr>{% endfor %}
     </tbody></table></div>
+    <h2 style="margin-top:16px">By academic year</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Academic year statistics"><table><thead><tr><th>Year</th><th class="num">Students</th><th class="num">Avg. overall</th><th class="num">Pass rate</th></tr></thead><tbody>
+    {% for g in stats.by_year %}<tr><td>Year {{ g.academic_year }}</td><td class="num">{{ g['count'] }}</td><td class="num">{{ '%.2f'|format(g['mean']) }}</td><td class="num">{{ '%.1f'|format(g.pass_rate) }}%</td></tr>{% endfor %}
+    </tbody></table></div></div>
 </div>
 <div class="card"><h2>Component averages</h2>
   <div class="chips"><span class="chip">Assignment {{ '%.2f'|format(stats.mean_assignment) }}</span><span class="chip">Midterm {{ '%.2f'|format(stats.mean_midterm) }}</span><span class="chip">Final exam {{ '%.2f'|format(stats.mean_final) }}</span><span class="chip">Overall = 0.3 &times; assignment + 0.3 &times; midterm + 0.4 &times; final</span></div>

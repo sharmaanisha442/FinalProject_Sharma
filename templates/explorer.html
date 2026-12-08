@@ -1,13 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Student Explorer{% endblock %}
-{% block crumb %}Student Explorer{% endblock %}
-{% block eyebrow %}Search, filter, sort &amp; export{% endblock %}
 {% block heading %}Student Explorer{% endblock %}
-{% block lead %}Combine any of these conditions and click Apply. Reset brings back all records; Export downloads exactly the rows that match.{% endblock %}
+{% block lead %}Find and compare students. The CSV includes every matching record across all pages.{% endblock %}
 {% block content %}
 <div class="card">
   <form class="filters" method="get">
-    <div><label for="search">Search Student ID</label><input id="search" name="search" value="{{ args.get('search','') }}" placeholder="e.g. S0042 or 004"></div>
+    <div><label for="search">Search Student ID</label><input id="search" name="search" maxlength="12" value="{{ args.get('search','') }}" placeholder="e.g. S0042 or 004"></div>
     <div><label for="program">Program</label><select id="program" name="program"><option value="all">All programs</option>
       {% for p in programs %}<option {{ 'selected' if filters.program==p }}>{{ p }}</option>{% endfor %}</select></div>
     <div><label for="year">Academic year</label><select id="year" name="year"><option value="">All years</option>
@@ -31,7 +29,7 @@
 <div class="card">
   <div class="result-line"><strong>{{ total }} of {{ record_count }} students match{% if pages > 1 %} &middot; page {{ page }} of {{ pages }}{% endif %}</strong>
     {% if total %}<span class="chips"><span class="chip">Avg. overall {{ '%.2f'|format(filtered.mean) }}</span><span class="chip">Pass rate {{ '%.1f'|format(filtered.pass_rate) }}%</span><span class="chip">Avg. attendance {{ '%.1f'|format(filtered.mean_attendance) }}%</span><span class="chip">Avg. hours {{ '%.1f'|format(filtered.mean_hours) }}</span></span>{% endif %}</div>
-  <div class="scroll">
+  <div class="scroll" tabindex="0" role="region" aria-label="Student results">
   <table class="compact"><thead><tr><th>Student ID</th><th>Program</th><th class="num">Year</th><th class="num">Hrs/week</th><th class="num">Attend. %</th><th class="num">Assign.</th><th class="num">Midterm</th><th class="num">Final</th><th class="num">Overall</th><th>Grade</th><th>Result</th><th></th></tr></thead><tbody>
   {% for r in rows %}<tr><td><b>{{ r.student_id }}</b></td><td>{{ r.program }}</td><td class="num">{{ r.academic_year }}</td><td class="num">{{ '%g'|format(r.study_hours) }}</td><td class="num">{{ '%g'|format(r.attendance) }}</td><td class="num">{{ '%g'|format(r.assignment_score) }}</td><td class="num">{{ '%g'|format(r.midterm_score) }}</td><td class="num">{{ '%g'|format(r.final_exam_score) }}</td><td class="num"><b>{{ '%g'|format(r.overall_score) }}</b></td><td><span class="grade {{ r.grade }}">{{ r.grade }}</span></td>
     <td><span class="badge {{ 'pass' if r.overall_score >= pass_mark else 'fail' }}">{{ 'Pass' if r.overall_score >= pass_mark else 'Fail' }}</span></td>
@@ -41,7 +39,7 @@
   {% if pages > 1 %}
   <div class="pager">
     {% if page > 1 %}<a class="btn ghost small" href="{{ url_for('explorer', page=page-1, per_page=per_page, **keep) }}">&lsaquo; Previous</a>{% endif %}
-    {% for p in range(1, pages + 1) %}<a class="btn small {{ '' if p == page else 'ghost' }}" href="{{ url_for('explorer', page=p, per_page=per_page, **keep) }}">{{ p }}</a>{% endfor %}
+    {% for p in range(1, pages + 1) %}<a class="btn small {{ '' if p == page else 'ghost' }}" href="{{ url_for('explorer', page=p, per_page=per_page, **keep) }}"{% if p == page %} aria-current="page"{% endif %}>{{ p }}</a>{% endfor %}
     {% if page < pages %}<a class="btn ghost small" href="{{ url_for('explorer', page=page+1, per_page=per_page, **keep) }}">Next &rsaquo;</a>{% endif %}
   </div>
   {% endif %}
