@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ s.student_id }}{% endblock %}
+{% block crumb %}Student Explorer &rsaquo; {{ s.student_id }}{% endblock %}
+{% block eyebrow %}Student record{% endblock %}
+{% block heading %}{{ s.student_id }} &middot; {{ s.program }}, Year {{ s.academic_year }}{% endblock %}
+{% block lead %}How this student compares with the whole class and with their own program.{% endblock %}
+{% block content %}
+<div class="grid g4">
+  <div class="stat"><span>Overall score</span><strong>{{ '%g'|format(s.overall_score) }}</strong><small><span class="badge {{ 'pass' if ctx.passed else 'fail' }}">{{ 'Pass' if ctx.passed else 'Fail' }}</span> &middot; grade {{ s.grade }}</small></div>
+  <div class="stat"><span>Rank (all students)</span><strong>{{ ctx.rank }} / {{ ctx.count }}</strong><small>scored higher than {{ '%.0f'|format(ctx.percentile) }}% of students</small></div>
+  <div class="stat"><span>Rank in {{ s.program }}</span><strong>{{ ctx.program_rank }} / {{ ctx.program_count }}</strong><small>{{ '%+.2f'|format(ctx.diff_program) }} vs. program avg. {{ '%.2f'|format(ctx.program_mean) }}</small></div>
+  <div class="stat"><span>vs. all-student average</span><strong>{{ '%+.2f'|format(ctx.diff_mean) }}</strong><small>points</small></div>
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Record</h2>
+    <dl class="kv"><dt>Student ID</dt><dd>{{ s.student_id }}</dd><dt>Program</dt><dd>{{ s.program }}</dd><dt>Academic year</dt><dd>{{ s.academic_year }}</dd>
+      <dt>Study hours / week</dt><dd>{{ '%g'|format(s.study_hours) }} <small class="hint">({{ '%+.1f'|format(ctx.diff_hours) }} vs. average)</small></dd>
+      <dt>Attendance</dt><dd>{{ '%g'|format(s.attendance) }}% <small class="hint">({{ '%+.1f'|format(ctx.diff_attendance) }} vs. average)</small></dd></dl></div>
+  <div class="card"><h2>Score breakdown</h2>
+    <table><thead><tr><th>Component</th><th class="num">Weight</th><th class="num">Score</th><th class="num">Points</th></tr></thead><tbody>
+      <tr><td>Assignment</td><td class="num">30%</td><td class="num">{{ '%g'|format(s.assignment_score) }}</td><td class="num">{{ '%.1f'|format(s.assignment_score*0.3) }}</td></tr>
+      <tr><td>Midterm</td><td class="num">30%</td><td class="num">{{ '%g'|format(s.midterm_score) }}</td><td class="num">{{ '%.1f'|format(s.midterm_score*0.3) }}</td></tr>
+      <tr><td>Final exam</td><td class="num">40%</td><td class="num">{{ '%g'|format(s.final_exam_score) }}</td><td class="num">{{ '%.1f'|format(s.final_exam_score*0.4) }}</td></tr>
+      <tr><td><b>Overall</b></td><td class="num">100%</td><td></td><td class="num"><b>{{ '%g'|format(s.overall_score) }}</b></td></tr>
+    </tbody></table></div>
+</div>
+<div class="card">
+  <div class="actions">
+    <a class="btn" href="{{ url_for('edit_student', sid=s.student_id) }}">Edit record</a>
+    <form method="post" action="{{ url_for('delete_student', sid=s.student_id) }}" onsubmit='return confirm({{ ("Delete student " ~ s.student_id ~ "? This cannot be undone.")|tojson }});'><button class="btn danger" type="submit">Delete</button></form>
+    <a class="btn ghost" href="{{ url_for('explorer', program=s.program) }}">Other {{ s.program }} students</a>
+    <a class="btn ghost" href="{{ url_for('explorer') }}">Back to Explorer</a>
+  </div>
+</div>
+{% endblock %}

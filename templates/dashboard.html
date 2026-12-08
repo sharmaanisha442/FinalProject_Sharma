@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+{% block eyebrow %}Overview{% endblock %}
+{% block heading %}Overview Dashboard{% endblock %}
+{% block lead %}A quick look at all four programs before digging into individual records.{% endblock %}
+{% block content %}
+<div class="hero">
+  <div><strong style="font-size:17px">Student performance at a glance</strong>
+    <p>Currently analysing <b>{{ source }}</b> &middot; {{ record_count }} students &middot; last loaded {{ loaded_at }}</p></div>
+  <div class="actions"><a class="btn light" href="{{ url_for('explorer') }}">Open Student Explorer</a>
+    <a class="btn light" href="{{ url_for('dataset') }}">Load another file</a></div>
+</div>
+{% if stats.count %}
+<div class="grid g4">
+  <div class="stat"><span>Total students</span><strong>{{ stats.count }}</strong><small>{{ stats.by_program|length }} programs &middot; years 1-4</small></div>
+  <div class="stat"><span>Average overall score</span><strong>{{ '%.2f'|format(stats.mean) }}</strong><small>median {{ '%.2f'|format(stats.median) }}</small></div>
+  <div class="stat"><span>Pass rate</span><strong>{{ '%.1f'|format(stats.pass_rate) }}%</strong><small>{{ stats.passed }} pass &middot; {{ stats.failed }} fail</small></div>
+  <div class="stat"><span>Average attendance</span><strong>{{ '%.2f'|format(stats.mean_attendance) }}%</strong><small>avg. {{ '%.2f'|format(stats.mean_hours) }} study hrs/week</small></div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>Programs side by side</h2><a href="{{ url_for('charts', kind='program') }}">Chart &rsaquo;</a></div>
+  <table><thead><tr><th>Program</th><th class="num">Students</th><th class="num">Avg. overall</th><th class="num">Avg. attendance</th><th class="num">Avg. study hrs</th><th class="num">Pass rate</th><th></th></tr></thead><tbody>
+  {% for g in stats.by_program %}<tr><td>{{ g.program }}</td><td class="num">{{ g['count'] }}</td><td class="num">{{ '%.2f'|format(g['mean']) }}</td><td class="num">{{ '%.2f'|format(g.attendance) }}%</td><td class="num">{{ '%.2f'|format(g.hours) }}</td><td class="num">{{ '%.1f'|format(g.pass_rate) }}%</td><td><a class="btn ghost small" href="{{ url_for('explorer', program=g.program) }}">Records</a></td></tr>{% endfor %}
+  </tbody></table>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><h2>Top performers</h2><a href="{{ url_for('explorer', sort='overall_score', order='desc') }}">See ranking &rsaquo;</a></div>
+    <table><thead><tr><th>ID</th><th>Program</th><th class="num">Year</th><th class="num">Overall</th><th>Grade</th></tr></thead><tbody>
+    {% for r in stats.top %}<tr><td><a href="{{ url_for('detail', sid=r.student_id) }}">{{ r.student_id }}</a></td><td>{{ r.program }}</td><td class="num">{{ r.academic_year }}</td><td class="num">{{ '%g'|format(r.overall_score) }}</td><td><span class="grade {{ r.grade }}">{{ r.grade }}</span></td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Lowest overall scores</h2><a href="{{ url_for('explorer', result='fail', sort='overall_score') }}">All {{ stats.failed }} below 60 &rsaquo;</a></div>
+    {% if stats.at_risk %}
+    <table><thead><tr><th>ID</th><th>Program</th><th class="num">Hrs/week</th><th class="num">Attend.</th><th class="num">Overall</th></tr></thead><tbody>
+    {% for r in stats.at_risk[:5] %}<tr><td><a href="{{ url_for('detail', sid=r.student_id) }}">{{ r.student_id }}</a></td><td>{{ r.program }}</td><td class="num">{{ '%g'|format(r.study_hours) }}</td><td class="num">{{ '%g'|format(r.attendance) }}%</td><td class="num">{{ '%g'|format(r.overall_score) }}</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="hint" style="margin-top:10px">The {{ stats.failed }} students below the pass mark study {{ '%.1f'|format(stats.at_risk_hours) }} hrs/week on average, compared with {{ '%.1f'|format(stats.mean_hours) }} for everyone.</p>
+    {% else %}<p class="empty">Everyone is at or above the pass mark.</p>{% endif %}
+  </div>
+</div>
+<div class="card"><h2>Quick actions</h2>
+  <div class="actions"><a class="btn" href="{{ url_for('add_student') }}">Add a student</a><a class="btn ghost" href="{{ url_for('analytics') }}">View analytics</a><a class="btn ghost" href="{{ url_for('charts') }}">Open charts</a><a class="btn ghost" href="{{ url_for('export_csv') }}">Export all records (CSV)</a></div>
+</div>
+{% else %}
+<div class="card empty">No student records yet. <a href="{{ url_for('dataset') }}">Load a dataset</a> to get started.</div>
+{% endif %}
+{% endblock %}

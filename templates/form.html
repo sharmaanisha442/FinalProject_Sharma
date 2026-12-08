@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit ' ~ editing.student_id if editing else 'Add Student' }}{% endblock %}
+{% block crumb %}{{ 'Edit student' if editing else 'Add Student' }}{% endblock %}
+{% block eyebrow %}Data entry{% endblock %}
+{% block heading %}{{ 'Edit ' ~ editing.student_id if editing else 'Add a Student' }}{% endblock %}
+{% block lead %}All fields are required. Overall score and grade are calculated for you (30% assignment + 30% midterm + 40% final).{% endblock %}
+{% block content %}
+{% macro field(name, label, placeholder='') %}
+  <div><label for="{{ name }}">{{ label }} *</label><input id="{{ name }}" name="{{ name }}" value="{{ form.get(name,'') }}" placeholder="{{ placeholder }}" class="{{ 'invalid' if errors[name] }}">
+  {% if errors[name] %}<p class="field-error">{{ errors[name] }}</p>{% endif %}</div>
+{% endmacro %}
+<div class="card">
+  <form method="post" novalidate>
+    <div class="form-grid">
+      <div><label for="student_id">Student ID *</label>
+        {% if editing %}<input id="student_id" value="{{ editing.student_id }}" disabled><p class="hint">IDs cannot be changed.</p>
+        {% else %}<input id="student_id" name="student_id" value="{{ form.get('student_id','') }}" placeholder="next free ID: {{ next_id }}" class="{{ 'invalid' if errors.student_id }}">{% endif %}
+        {% if errors.student_id %}<p class="field-error">{{ errors.student_id }}</p>{% endif %}</div>
+      <div><label for="program">Program *</label><select id="program" name="program" class="{{ 'invalid' if errors.program }}"><option value="">Choose a program</option>
+        {% for p in programs %}<option {{ 'selected' if form.get('program')==p }}>{{ p }}</option>{% endfor %}</select>
+        {% if errors.program %}<p class="field-error">{{ errors.program }}</p>{% endif %}</div>
+      <div><label for="academic_year">Academic year *</label><select id="academic_year" name="academic_year" class="{{ 'invalid' if errors.academic_year }}"><option value="">Choose a year</option>
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if form.get('academic_year')|string==y|string }}>Year {{ y }}</option>{% endfor %}</select>
+        {% if errors.academic_year %}<p class="field-error">{{ errors.academic_year }}</p>{% endif %}</div>
+      {{ field('study_hours', 'Study hours per week', '0-80') }}
+      {{ field('attendance', 'Attendance %', '0-100') }}
+      {{ field('assignment_score', 'Assignment score', '0-100') }}
+      {{ field('midterm_score', 'Midterm score', '0-100') }}
+      {{ field('final_exam_score', 'Final exam score', '0-100') }}
+    </div>
+    <div class="actions" style="margin-top:16px"><button class="btn" type="submit">{{ 'Save changes' if editing else 'Save student' }}</button>
+      <a class="btn ghost" href="{{ url_for('detail', sid=editing.student_id) if editing else url_for('explorer') }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

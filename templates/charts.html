@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Visualizations{% endblock %}
+{% block crumb %}Visualizations{% endblock %}
+{% block eyebrow %}Matplotlib charts{% endblock %}
+{% block heading %}Visualizations{% endblock %}
+{% block lead %}Pick a chart, and optionally narrow it to one program. Each chart is drawn fresh from the SQLite data, so uploads and edits show up straight away.{% endblock %}
+{% block content %}
+<div class="chart-tabs">{% for key, label in charts.items() %}<a href="{{ url_for('charts', kind=key, program=program) }}" class="{{ 'active' if key==kind }}">{{ label }}</a>{% endfor %}</div>
+<form method="get" class="actions" style="margin-bottom:12px">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <label for="program" style="margin:0">Program</label>
+  <select id="program" name="program" style="width:auto" onchange="this.form.submit()"><option value="all">All programs</option>
+    {% for p in programs %}<option {{ 'selected' if program==p }}>{{ p }}</option>{% endfor %}</select>
+  <noscript><button class="btn small" type="submit">Show</button></noscript>
+</form>
+<div class="card chart">
+  <img src="{{ url_for('chart_image', kind=kind, program=program) }}" alt="{{ charts[kind] }} chart of the student performance dataset">
+  <div class="actions" style="justify-content:space-between;margin-top:8px">
+    <span class="hint">{{ stats.count }} students{% if program != 'all' %} in {{ program }}{% endif %} &middot; source: {{ source }}</span>
+    <a class="btn ghost small" href="{{ url_for('chart_image', kind=kind, program=program, download=1) }}">Download PNG</a>
+  </div>
+</div>
+{% endblock %}

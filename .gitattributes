@@ -1,0 +1,2 @@
+data/Student_Performance_Dataset.csv -text whitespace=cr-at-eol
+sample_exports/*.csv -text whitespace=cr-at-eol

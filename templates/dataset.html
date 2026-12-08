@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Load Dataset{% endblock %}
+{% block crumb %}Load Dataset{% endblock %}
+{% block eyebrow %}Data loading{% endblock %}
+{% block heading %}Load Dataset{% endblock %}
+{% block lead %}Upload the student performance file as CSV or Excel. Each row is validated before it is stored in SQLite.{% endblock %}
+{% block content %}
+<div class="grid g2">
+  <div class="card">
+    <h2>Upload a file</h2>
+    <form method="post" enctype="multipart/form-data">
+      <label for="file">Dataset file (.csv or .xlsx, up to 2 MB)</label>
+      <input id="file" type="file" name="file" accept=".csv,.xlsx">
+      <div style="display:flex;gap:16px;margin:10px 0 12px;font-size:13px">
+        <label style="font-weight:400"><input type="radio" name="mode" value="replace" checked style="width:auto"> Replace current data</label>
+        <label style="font-weight:400"><input type="radio" name="mode" value="merge" style="width:auto"> Merge (update matching IDs)</label>
+      </div>
+      <button class="btn" type="submit">Load dataset</button>
+    </form>
+    <form method="post" action="{{ url_for('reset_dataset') }}" style="margin-top:10px">
+      <button class="btn ghost small" type="submit">Restore instructor dataset (Student_Performance_Dataset.csv)</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Current dataset</h2>
+    <dl class="kv">
+      <dt>Source file</dt><dd>{{ source }}</dd>
+      <dt>Records stored</dt><dd>{{ record_count }}</dd>
+      <dt>Columns</dt><dd>{{ csv_headers|length }} ({{ csv_headers[0] }} &hellip; {{ csv_headers[-1] }})</dd>
+      <dt>Storage</dt><dd>SQLite (instance/students.db)</dd>
+      <dt>Last loaded</dt><dd>{{ loaded_at }}</dd>
+      <dt>Overall formula</dt><dd>{{ (weights.assignment_score*100)|int }}% assignment + {{ (weights.midterm_score*100)|int }}% midterm + {{ (weights.final_exam_score*100)|int }}% final</dd>
+    </dl>
+  </div>
+</div>
+{% if report %}
+<div class="card">
+  <h2>Load report &mdash; {{ report.filename }}</h2>
+  <div class="grid g4" style="margin-bottom:8px">
+    <div class="stat"><span>Rows read</span><strong>{{ report.total_rows }}</strong></div>
+    <div class="stat"><span>Valid rows loaded</span><strong>{{ report.valid_rows }}</strong></div>
+    <div class="stat"><span>Values filled / corrected</span><strong>{{ report.repairs|length }}</strong><small>{{ report.cleaned_cells }} cell{{ "" if report.cleaned_cells == 1 else "s" }} tidied (spaces, letter case)</small></div>
+    <div class="stat"><span>Rows skipped</span><strong>{{ report.skipped_count }}</strong><small>invalid or duplicate</small></div>
+  </div>
+  {% if report.skipped or report.duplicate_ids or report.repairs %}
+  <ul class="report">
+    {% for line, reason in report.skipped %}<li><b>Skipped</b> line {{ line }}: {{ reason }}</li>{% endfor %}
+    {% for line, sid in report.duplicate_ids %}<li><b>Skipped</b> line {{ line }}: duplicate Student_ID {{ sid }} (first occurrence kept)</li>{% endfor %}
+    {% for line, note in report.repairs %}<li><b>Fixed</b> line {{ line }}: {{ note }}</li>{% endfor %}
+  </ul>
+  {% else %}<p class="hint">No missing, invalid or duplicate values were found. Every Overall_Score matches the 30/30/40 weighting and every Grade matches its score band.</p>{% endif %}
+</div>
+{% endif %}
+<div class="card">
+  <div class="card-head"><h2>Preview (first {{ preview|length }} of {{ record_count }} records)</h2><a href="{{ url_for('explorer') }}">Open full table &rsaquo;</a></div>
+  <div class="scroll">
+  <table class="compact"><thead><tr>{% for key, (csv, label) in fields.items() %}<th class="{{ 'num' if key not in ('student_id','program','grade') }}" title="{{ csv }}">{{ label }}</th>{% endfor %}</tr></thead><tbody>
+  {% for r in preview %}<tr>{% for key in fields %}<td class="{{ 'num' if key not in ('student_id','program','grade') }}">{% if key == 'grade' %}<span class="grade {{ r.grade }}">{{ r.grade }}</span>{% elif r[key] is float %}{{ '%g'|format(r[key]) }}{% else %}{{ r[key] }}{% endif %}</td>{% endfor %}</tr>
+  {% else %}<tr><td colspan="10" class="empty">No records loaded.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

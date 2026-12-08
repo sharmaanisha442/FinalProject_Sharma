@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block crumb %}Error {{ code }}{% endblock %}
+{% block eyebrow %}Error {{ code }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card"><p>{{ message or 'The page you asked for does not exist.' }}</p>
+  <div class="actions"><a class="btn" href="{{ url_for('explorer') }}">Go to Student Explorer</a><a class="btn ghost" href="{{ url_for('dashboard') }}">Dashboard</a></div></div>
+{% endblock %}

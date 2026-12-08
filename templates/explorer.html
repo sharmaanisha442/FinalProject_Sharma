@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Student Explorer{% endblock %}
+{% block crumb %}Student Explorer{% endblock %}
+{% block eyebrow %}Search, filter, sort &amp; export{% endblock %}
+{% block heading %}Student Explorer{% endblock %}
+{% block lead %}Combine any of these conditions and click Apply. Reset brings back all records; Export downloads exactly the rows that match.{% endblock %}
+{% block content %}
+<div class="card">
+  <form class="filters" method="get">
+    <div><label for="search">Search Student ID</label><input id="search" name="search" value="{{ args.get('search','') }}" placeholder="e.g. S0042 or 004"></div>
+    <div><label for="program">Program</label><select id="program" name="program"><option value="all">All programs</option>
+      {% for p in programs %}<option {{ 'selected' if filters.program==p }}>{{ p }}</option>{% endfor %}</select></div>
+    <div><label for="year">Academic year</label><select id="year" name="year"><option value="">All years</option>
+      {% for y in years %}<option value="{{ y }}" {{ 'selected' if filters.year==y }}>Year {{ y }}</option>{% endfor %}</select></div>
+    <div><label for="grade">Grade</label><select id="grade" name="grade"><option value="all">All</option>
+      {% for g in grade_bands %}<option {{ 'selected' if filters.grade==g }}>{{ g }}</option>{% endfor %}</select></div>
+    <div><label for="result">Result</label><select id="result" name="result">
+      {% for v,l in [('all','All'),('pass','Pass (60+)'),('fail','Fail (below 60)')] %}<option value="{{ v }}" {{ 'selected' if filters.result==v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="min_score">Min. overall</label><input id="min_score" name="min_score" value="{{ args.get('min_score','') }}" placeholder="0"></div>
+    <div><label for="max_score">Max. overall</label><input id="max_score" name="max_score" value="{{ args.get('max_score','') }}" placeholder="100"></div>
+    <div><label for="sort">Sort by</label><select id="sort" name="sort">
+      {% for v,l in [('student_id','Student ID'),('overall_score','Overall score'),('attendance','Attendance'),('study_hours','Study hours')] %}<option value="{{ v }}" {{ 'selected' if filters.sort==v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="order">Order</label><select id="order" name="order">
+      <option value="asc" {{ 'selected' if filters.order=='asc' }}>Ascending</option><option value="desc" {{ 'selected' if filters.order=='desc' }}>Descending</option></select></div>
+    <div><label for="per_page">Rows per page</label><select id="per_page" name="per_page">
+      {% for n in page_sizes %}<option {{ 'selected' if per_page==n }}>{{ n }}</option>{% endfor %}</select></div>
+    <div class="actions" style="grid-column:1/-1"><button class="btn" type="submit">Apply filters</button><a class="btn ghost" href="{{ url_for('reset_filters') }}">Reset filters</a>
+      <a class="btn ghost" href="{{ url_for('export_csv', **keep) }}">Export {{ 'these ' ~ total if is_filtered else 'all ' ~ total }} row{{ '' if total == 1 else 's' }} (CSV)</a></div>
+  </form>
+</div>
+<div class="card">
+  <div class="result-line"><strong>{{ total }} of {{ record_count }} students match{% if pages > 1 %} &middot; page {{ page }} of {{ pages }}{% endif %}</strong>
+    {% if total %}<span class="chips"><span class="chip">Avg. overall {{ '%.2f'|format(filtered.mean) }}</span><span class="chip">Pass rate {{ '%.1f'|format(filtered.pass_rate) }}%</span><span class="chip">Avg. attendance {{ '%.1f'|format(filtered.mean_attendance) }}%</span><span class="chip">Avg. hours {{ '%.1f'|format(filtered.mean_hours) }}</span></span>{% endif %}</div>
+  <div class="scroll">
+  <table class="compact"><thead><tr><th>Student ID</th><th>Program</th><th class="num">Year</th><th class="num">Hrs/week</th><th class="num">Attend. %</th><th class="num">Assign.</th><th class="num">Midterm</th><th class="num">Final</th><th class="num">Overall</th><th>Grade</th><th>Result</th><th></th></tr></thead><tbody>
+  {% for r in rows %}<tr><td><b>{{ r.student_id }}</b></td><td>{{ r.program }}</td><td class="num">{{ r.academic_year }}</td><td class="num">{{ '%g'|format(r.study_hours) }}</td><td class="num">{{ '%g'|format(r.attendance) }}</td><td class="num">{{ '%g'|format(r.assignment_score) }}</td><td class="num">{{ '%g'|format(r.midterm_score) }}</td><td class="num">{{ '%g'|format(r.final_exam_score) }}</td><td class="num"><b>{{ '%g'|format(r.overall_score) }}</b></td><td><span class="grade {{ r.grade }}">{{ r.grade }}</span></td>
+    <td><span class="badge {{ 'pass' if r.overall_score >= pass_mark else 'fail' }}">{{ 'Pass' if r.overall_score >= pass_mark else 'Fail' }}</span></td>
+    <td><a class="btn ghost small" href="{{ url_for('detail', sid=r.student_id) }}">View</a></td></tr>
+  {% else %}<tr><td colspan="12" class="empty">No students match these conditions. Try a different program or year, widen the score range, or click Reset filters.</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if pages > 1 %}
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost small" href="{{ url_for('explorer', page=page-1, per_page=per_page, **keep) }}">&lsaquo; Previous</a>{% endif %}
+    {% for p in range(1, pages + 1) %}<a class="btn small {{ '' if p == page else 'ghost' }}" href="{{ url_for('explorer', page=p, per_page=per_page, **keep) }}">{{ p }}</a>{% endfor %}
+    {% if page < pages %}<a class="btn ghost small" href="{{ url_for('explorer', page=page+1, per_page=per_page, **keep) }}">Next &rsaquo;</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
