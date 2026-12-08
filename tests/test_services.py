@@ -166,6 +166,23 @@ class RepositoryAndAnalyticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_chart("radar", rows)
 
+    def test_charts_show_zero_and_perfect_scores(self):
+        record = self.repo.get("S0001")
+        rows = [
+            {**record, "overall_score": 0, "study_hours": 0, "attendance": 0, "grade": "F"},
+            {**record, "overall_score": 100, "study_hours": 80, "attendance": 100, "grade": "A", "academic_year": 4},
+        ]
+        for kind in ("hours", "attendance", "box", "year"):
+            with self.subTest(kind=kind):
+                low, high = make_chart(kind, rows).axes[0].get_ylim()
+                self.assertLess(low, 0)
+                self.assertGreater(high, 100)
+        bins = make_chart("histogram", rows).axes[0].patches
+        self.assertEqual((bins[0].get_height(), bins[-1].get_height()), (1, 1))
+        self.assertEqual(sum(bar.get_height() for bar in bins), 2)
+        bars = make_chart("grades", rows).axes[0].patches
+        self.assertEqual([bar.get_height() for bar in bars], [1, 0, 0, 0, 1])
+
 
 class ValidatorTests(unittest.TestCase):
     def test_student_form_errors(self):

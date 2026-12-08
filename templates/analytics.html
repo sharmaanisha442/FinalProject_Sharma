@@ -4,6 +4,7 @@
 {% block lead %}Scope includes all {{ record_count }} stored records. Passing starts at an overall score of {{ pass_mark }}.{% endblock %}
 {% block content %}
 {% if stats.count %}
+<p class="hint">Pearson r describes the association between overall score and either attendance or weekly study hours.</p>
 <div class="grid g4">
   <div class="stat"><span>Total students</span><strong>{{ stats.count }}</strong><small>{{ stats.by_program|length }} programs</small></div>
   <div class="stat"><span>Average overall score</span><strong>{{ '%.2f'|format(stats.mean) }}</strong><small>{{ '%.1f'|format(stats.total_score) }} &divide; {{ stats.count }} &middot; SD {{ '%.2f'|format(stats.std) }}</small></div>

@@ -23,9 +23,12 @@ CHARTS = {
     "year": "Average score by academic year",
 }
 
-# categorical slots, always used in this order
-BLUE, ORANGE, AQUA, YELLOW, MAGENTA = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"
-INK, MUTED, GRID, REF = "#1f2937", "#6b7280", "#e5e7eb", "#4b5563"
+# The fill and marker also distinguish passing and failing records in scatter plots.
+BLUE, ORANGE = "#3662cd", "#b64432"
+INK, MUTED, GRID, REF = "#1d2940", "#52627a", "#e4ebf4", "#68758a"
+GRADE_COLORS = ("#214fc5", "#278169", "#657bd2", "#8a7bc0", ORANGE)
+SCORE_TICKS = range(0, 101, 20)
+SCORE_LIMITS = (-4, 105)
 SHORT = {"Computer Science": "Computer\nScience", "Information Technology": "Information\nTechnology",
          "Data Science": "Data\nScience", "Cybersecurity": "Cybersecurity"}
 
@@ -60,14 +63,15 @@ def _scatter_with_trend(ax, df, x_col, x_label, title, stats_r, unit):
         ax.plot(xs, intercept + slope * xs, color=INK, linewidth=2,
                 label=f"Trend line (r = {stats_r:.2f}, {slope:+.2f} pts per {unit})", zorder=4)
     _pass_line(ax)
-    ax.set(xlabel=x_label, ylabel="Overall score", ylim=(35, 102), title=title)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncols=4, frameon=False, fontsize=8.5)
+    ax.set(xlabel=x_label, ylabel="Overall score (points out of 100)",
+           ylim=SCORE_LIMITS, yticks=SCORE_TICKS, title=title)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncols=2, frameon=False, fontsize=9)
 
 
 def make_chart(kind, rows, subtitle=""):
     if kind not in CHARTS:
         raise ValueError(f"Unknown chart type: {kind}")
-    fig = Figure(figsize=(8.4, 4.4), dpi=110, layout="constrained")
+    fig = Figure(figsize=(9.2, 4.5), dpi=120, layout="constrained")
     ax = fig.subplots()
     if not rows:
         ax.text(0.5, 0.5, "No records to chart - load a dataset or widen the filter", ha="center",
@@ -79,40 +83,28 @@ def make_chart(kind, rows, subtitle=""):
     suffix = f" ({subtitle})" if subtitle else ""
 
     if kind == "program":
-        groups = sorted(stats["by_program"], key=lambda g: g["mean"], reverse=True)
-        names = [SHORT.get(g["program"], g["program"]) for g in groups]
-        bars = ax.bar(names, [g["mean"] for g in groups], width=0.6, color=BLUE,
-                      label="Average overall score")
+        groups = sorted(stats["by_program"], key=lambda g: g["mean"])
+        bars = ax.barh([g["program"] for g in groups], [g["mean"] for g in groups], height=0.56, color=BLUE)
         for bar, g in zip(bars, groups):
-            cx = bar.get_x() + bar.get_width() / 2
-            ax.annotate(f"{g['mean']:.2f}", (cx, bar.get_height()), xytext=(0, 3), textcoords="offset points",
-                        ha="center", va="bottom", fontsize=9.5, fontweight="bold", color=INK)
-            ax.annotate(f"n = {g['count']}", (cx, 0), xytext=(0, 5), textcoords="offset points",
-                        ha="center", va="bottom", fontsize=8.5, color="white")
-        _pass_line(ax)
-        ax.set(xlabel="Academic program", ylabel="Average overall score", ylim=(0, 100),
+            middle = bar.get_y() + bar.get_height() / 2
+            ax.annotate(f"{g['mean']:.2f}  (n = {g['count']})", (bar.get_width(), middle),
+                        xytext=(6, 0), textcoords="offset points", va="center", fontsize=9.5, color=INK)
+        _pass_line(ax, vertical=True)
+        ax.set(xlabel="Average overall score (points out of 100)", ylabel="Academic program",
+               xlim=(0, 118), xticks=SCORE_TICKS,
                title="Average overall score by program" + suffix)
-        ax.legend(loc="upper right", frameon=False, fontsize=9, ncols=2)
+        ax.legend(loc="upper right", frameon=False, fontsize=9)
+        _style(ax, grid_axis="x")
+        return fig
 
     elif kind == "grades":
-        letters = [g["grade"] for g in stats["grades"] if g["count"]]
-        counts = [g["count"] for g in stats["grades"] if g["count"]]
-        palette = dict(zip(GRADE_BOUNDS, (BLUE, ORANGE, AQUA, YELLOW, MAGENTA)))
-        wedges, _ = ax.pie(counts, colors=[palette[g] for g in letters], startangle=90, counterclock=False,
-                           wedgeprops={"width": 0.42, "edgecolor": "white", "linewidth": 2})
-        total = sum(counts)
-        for wedge, letter, count in zip(wedges, letters, counts):
-            angle = np.deg2rad((wedge.theta1 + wedge.theta2) / 2)
-            x, y = 1.18 * np.cos(angle), 1.18 * np.sin(angle)
-            ax.annotate(f"{letter}: {count} ({100 * count / total:.1f}%)", (x, y), ha="left" if x >= 0 else "right",
-                        va="center", fontsize=9.5, color=INK)
-        ax.text(0, 0.06, str(total), ha="center", va="center", fontsize=20, fontweight="bold", color=INK)
-        ax.text(0, -0.16, "students", ha="center", va="center", fontsize=9, color=MUTED)
-        ax.set_title("Grade distribution (A-F)" + suffix, color=INK, fontweight="bold")
-        ax.legend(wedges, [f"{g} ({GRADE_BOUNDS[g][0]}+)" if g != "F" else "F (below 60)" for g in letters],
-                  title="Letter grade", loc="center left", bbox_to_anchor=(1.12, 0.5), frameon=False, fontsize=9)
-        ax.set_aspect("equal")
-        return fig
+        letters = list(GRADE_BOUNDS)
+        counts = [g["count"] for g in stats["grades"]]
+        bars = ax.bar(letters, counts, width=0.58, color=GRADE_COLORS)
+        ax.bar_label(bars, padding=4, color=INK, fontweight="bold", fontsize=10)
+        ax.set(xlabel="Letter grade", ylabel="Number of students",
+               ylim=(0, max(2, max(counts) * 1.2)), title="Student count by grade" + suffix)
+        ax.yaxis.get_major_locator().set_params(integer=True)
 
     elif kind == "hours":
         _scatter_with_trend(ax, df, "study_hours", "Study hours per week", "Study hours vs. overall score" + suffix,
@@ -123,12 +115,13 @@ def make_chart(kind, rows, subtitle=""):
                             stats["r_attendance"], "attendance point")
 
     elif kind == "histogram":
-        ax.hist(df["overall_score"], bins=range(40, 101, 5), color=BLUE, edgecolor="white", linewidth=2,
+        ax.hist(df["overall_score"], bins=range(0, 101, 5), color=BLUE, edgecolor="white", linewidth=2,
                 label="Students per 5-point bin")
         ax.axvline(stats["mean"], color=ORANGE, linewidth=2, label=f"Mean ({stats['mean']:.2f})")
         ax.axvline(stats["median"], color=INK, linestyle=":", linewidth=2, label=f"Median ({stats['median']:.2f})")
         _pass_line(ax, vertical=True)
-        ax.set(xlabel="Overall score (5-point bins)", ylabel="Number of students", xticks=range(40, 101, 5),
+        ax.set(xlabel="Overall score (5-point bins)", ylabel="Number of students",
+               xlim=(-1, 101), xticks=range(0, 101, 10),
                title="Overall score distribution" + suffix)
         ax.legend(loc="upper right", frameon=False, fontsize=9)
 
@@ -148,7 +141,8 @@ def make_chart(kind, rows, subtitle=""):
         _pass_line(ax)
         ax.set_xticks(list(positions), [f"{SHORT.get(g['program'], g['program'])}\n(n = {g['count']})"
                                         for g in groups])
-        ax.set(xlabel="Academic program", ylabel="Overall score", ylim=(35, 102),
+        ax.set(xlabel="Academic program", ylabel="Overall score (points out of 100)",
+               ylim=SCORE_LIMITS, yticks=SCORE_TICKS,
                title="Score spread by program (box plot)" + suffix)
         ax.legend(loc="lower right", frameon=False, fontsize=9, ncols=3)
 
@@ -164,7 +158,8 @@ def make_chart(kind, rows, subtitle=""):
         ax.axhline(stats["mean"], color=ORANGE, linewidth=1.5, linestyle="-.",
                    label=f"All-student mean ({stats['mean']:.2f})")
         _pass_line(ax)
-        ax.set(xlabel="Academic year", ylabel="Average overall score", ylim=(50, 85), xticks=[1, 2, 3, 4],
+        ax.set(xlabel="Academic year", ylabel="Average overall score", ylim=(-4, 114),
+               yticks=SCORE_TICKS, xticks=[1, 2, 3, 4],
                xlim=(0.6, 4.4), title="Average overall score by academic year" + suffix)
         ax.legend(loc="lower right", frameon=False, fontsize=9)
 

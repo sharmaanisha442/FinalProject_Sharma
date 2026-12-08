@@ -4,7 +4,7 @@ import pandas as pd
 from .repository import COLUMNS
 from .rules import GRADE_BOUNDS, PASS_MARK
 
-HOUR_BANDS = [(0, 10, "Under 10 hrs"), (10, 20, "10-19 hrs"), (20, 1000, "20+ hrs")]
+HOUR_BANDS = [(0, 10, "Under 10 hrs"), (10, 20, "10 to under 20 hrs"), (20, 1000, "20+ hrs")]
 
 
 def to_frame(rows):
@@ -45,7 +45,7 @@ def summarise(rows):
         intercept = float(score.mean() - slope * hours.mean())
 
     counts = df["grade"].value_counts()
-    grade_table = [{"grade": g, "band": "90-100" if g == "A" else ("below 60" if g == "F" else f"{lo:g}-{hi - 0.1:g}"),
+    grade_table = [{"grade": g, "band": "90–100" if g == "A" else ("Below 60" if g == "F" else f"{lo:g} to <{hi:g}"),
                     "count": int(counts.get(g, 0)), "share": 100 * float(counts.get(g, 0)) / n}
                    for g, (lo, hi) in GRADE_BOUNDS.items()]
 

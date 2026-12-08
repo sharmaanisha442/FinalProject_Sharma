@@ -238,18 +238,18 @@ def create_app(test_config=None):
             flash(f'"{kind}" is not a chart type. Showing the default chart instead.', "error")
             kind = "program"
         program = request.args.get("program", "all")
-        if program != "all" and program not in repo.programs():
-            flash(f'"{program}" is not a program in the current dataset. Showing all programs.', "error")
+        if program != "all" and program not in KNOWN_PROGRAMS:
+            flash(f'"{program}" is not a course program. Showing all programs.', "error")
             program = "all"
         return render_template("charts.html", active="charts", charts=CHARTS, kind=kind, program=program,
-                               programs=repo.programs(), stats=summarise(_chart_rows(program)))
+                               programs=KNOWN_PROGRAMS, stats=summarise(_chart_rows(program)))
 
     @app.get("/chart/<kind>.png")
     def chart_image(kind):
         if kind not in CHARTS:
             abort(404, description="Unknown chart type.")
         program = request.args.get("program", "all")
-        if program != "all" and program not in repo.programs():
+        if program != "all" and program not in KNOWN_PROGRAMS:
             program = "all"
         try:
             image = chart_png(kind, _chart_rows(program), "" if program == "all" else program)

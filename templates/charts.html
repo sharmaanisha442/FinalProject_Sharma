@@ -1,21 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Visualizations{% endblock %}
 {% block heading %}Visualizations{% endblock %}
-{% block lead %}Pick a chart, and optionally narrow it to one program. Each chart is drawn fresh from the SQLite data, so uploads and edits show up straight away.{% endblock %}
+{% block lead %}Explore the active dataset by chart type and academic program.{% endblock %}
 {% block content %}
-<div class="chart-tabs">{% for key, label in charts.items() %}<a href="{{ url_for('charts', kind=key, program=program) }}" class="{{ 'active' if key==kind }}">{{ label }}</a>{% endfor %}</div>
-<form method="get" class="actions" style="margin-bottom:12px">
+<nav class="chart-tabs" aria-label="Chart type">{% for key, label in charts.items() %}<a href="{{ url_for('charts', kind=key, program=program) }}"{% if key==kind %} class="active" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<form method="get" class="actions chart-toolbar">
   <input type="hidden" name="kind" value="{{ kind }}">
-  <label for="program" style="margin:0">Program</label>
-  <select id="program" name="program" style="width:auto" onchange="this.form.submit()"><option value="all">All programs</option>
+  <label for="program">Program</label>
+  <select id="program" name="program"><option value="all">All programs</option>
     {% for p in programs %}<option {{ 'selected' if program==p }}>{{ p }}</option>{% endfor %}</select>
-  <noscript><button class="btn small" type="submit">Show</button></noscript>
+  <button class="btn small" type="submit">Apply program</button>
 </form>
 <div class="card chart">
-  <img src="{{ url_for('chart_image', kind=kind, program=program) }}" alt="{{ charts[kind] }} chart of the student performance dataset">
-  <div class="actions" style="justify-content:space-between;margin-top:8px">
-    <span class="hint">{{ stats.count }} students{% if program != 'all' %} in {{ program }}{% endif %} &middot; source: {{ source }}</span>
-    <a class="btn ghost small" href="{{ url_for('chart_image', kind=kind, program=program, download=1) }}">Download PNG</a>
-  </div>
+  {% if stats.count %}
+  <figure>
+    <img src="{{ url_for('chart_image', kind=kind, program=program) }}" alt="{{ charts[kind] }}, {{ program if program != 'all' else 'all programs' }}">
+    <figcaption class="actions chart-meta">
+      <span class="hint">{{ program if program != 'all' else 'All programs' }} &middot; {{ stats.count }} students &middot; {{ source }}</span>
+      <a class="btn ghost small" href="{{ url_for('chart_image', kind=kind, program=program, download=1) }}">Download PNG</a>
+    </figcaption>
+  </figure>
+  {% if kind == 'grades' %}
+  <p class="chips" aria-label="Grade counts">{% for group in stats.grades %}<span class="chip">{{ group.grade }} &middot; {{ group['count'] }}</span>{% endfor %}</p>
+  {% endif %}
+  {% else %}
+  <p class="empty empty-results">No records to chart for {{ program if program != 'all' else 'the active dataset' }}. Choose all programs or <a href="{{ url_for('dataset') }}">load a dataset</a>.</p>
+  {% endif %}
 </div>
 {% endblock %}
