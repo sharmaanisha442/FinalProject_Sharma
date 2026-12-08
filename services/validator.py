@@ -1,10 +1,9 @@
 """Server-side validation for the student form and the Explorer filters."""
 import re
-from math import isfinite
 
 from .dataset_loader import ID_PATTERN, KNOWN_PROGRAMS
 from .repository import SORT_COLUMNS
-from .rules import GRADE_BOUNDS, MAX_STUDY_HOURS, YEARS, letter_grade, weighted_overall
+from .rules import GRADE_BOUNDS, MAX_STUDY_HOURS, YEARS, finite_number, letter_grade, weighted_overall
 
 SEARCH_PATTERN = re.compile(r"^[A-Za-z0-9]*$")
 PAGE_SIZES = (25, 50, 100)
@@ -16,13 +15,6 @@ NUMBER_FIELDS = (  # form field, label, low, high, whole number?
     ("midterm_score", "Midterm score", 0, 100, False),
     ("final_exam_score", "Final exam score", 0, 100, False),
 )
-
-
-def _number(text):
-    value = float(text)
-    if not isfinite(value):
-        raise ValueError
-    return value
 
 
 def validate_student(form, require_id=True):
@@ -59,7 +51,7 @@ def validate_student(form, require_id=True):
             errors[key] = f"{label} is required."
             continue
         try:
-            value = _number(raw)
+            value = finite_number(raw)
         except ValueError:
             errors[key] = f"{label} must be a number."
             continue
@@ -81,19 +73,24 @@ def parse_filters(args, programs=KNOWN_PROGRAMS):
     A bad value never crashes the page: it is reported and then ignored.
     """
     errors = []
-    search = (args.get("search") or "").strip()[:12]
-    if not SEARCH_PATTERN.match(search):
-        errors.append(f'"{search}" is not a valid Student ID search. Use letters and digits only, e.g. S0042.')
+    search = (args.get("search") or "").strip()
+    if len(search) > 12 or not SEARCH_PATTERN.fullmatch(search):
+        errors.append("This is not a valid Student ID search. Use up to 12 letters and digits, e.g. S0042.")
         search = ""
     filters = {
         "search": search,
-        "program": args.get("program") if args.get("program") in programs else "all",
-        "grade": args.get("grade") if args.get("grade") in GRADE_BOUNDS else "all",
-        "result": args.get("result") if args.get("result") in ("pass", "fail") else "all",
-        "sort": args.get("sort") if args.get("sort") in SORT_COLUMNS else "student_id",
-        "order": "desc" if args.get("order") == "desc" else "asc",
         "year": None,
     }
+    choices = {
+        "program": ("all", programs), "grade": ("all", GRADE_BOUNDS),
+        "result": ("all", ("pass", "fail")), "sort": ("student_id", SORT_COLUMNS),
+        "order": ("asc", ("asc", "desc")),
+    }
+    for key, (default, allowed) in choices.items():
+        raw = args.get(key) or default
+        filters[key] = raw if raw in allowed else default
+        if raw != default and raw not in allowed:
+            errors.append(f"Invalid {key} selection. The default was used.")
     raw_year = (args.get("year") or "").strip()
     if raw_year:
         if raw_year in {str(y) for y in YEARS}:
@@ -107,7 +104,7 @@ def parse_filters(args, programs=KNOWN_PROGRAMS):
         if not raw:
             continue
         try:
-            value = _number(raw)
+            value = finite_number(raw)
         except ValueError:
             errors.append(f'{label} "{raw}" is not a number.')
             continue

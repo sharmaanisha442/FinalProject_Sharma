@@ -6,6 +6,8 @@ Routes only handle the request/response cycle; the real work happens in services
 import csv
 import io
 import os
+import secrets
+import sqlite3
 from math import ceil
 from pathlib import Path
 
@@ -28,7 +30,7 @@ INSTRUCTOR_DATASET = BASE_DIR / "data" / "Student_Performance_Dataset.csv"
 def create_app(test_config=None):
     app = Flask(__name__, instance_path=str(BASE_DIR / "instance"))
     app.config.update(
-        SECRET_KEY=os.environ.get("DASHBOARD_SECRET", "dev-only-change-me"),
+        SECRET_KEY=os.environ.get("DASHBOARD_SECRET") or secrets.token_hex(32),
         DATABASE=str(Path(app.instance_path) / "students.db"),
         # a little headroom over the loader's 2 MB check so it can show its own message
         MAX_CONTENT_LENGTH=MAX_UPLOAD_BYTES + 64 * 1024,
@@ -40,15 +42,18 @@ def create_app(test_config=None):
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
 
     repo = StudentRepository(app.config["DATABASE"])
-    if repo.count() == 0:  # first run: load the instructor dataset
+    if not repo.meta().get("source") and repo.count() == 0:
         try:
             records, report = load_path(app.config["SEED_FILE"])
-            repo.replace_all(records, report.filename)
+            repo.seed_if_unloaded(records, report.filename, report)
         except FileNotFoundError:
             app.config["SEED_ERROR"] = (f"The instructor dataset was not found at "
                                         f"data/{Path(app.config['SEED_FILE']).name}. Upload it on the Load Dataset page.")
         except DatasetError as exc:
             app.config["SEED_ERROR"] = f"The instructor dataset could not be loaded: {exc}"
+        except OSError:
+            app.logger.exception("Unable to read the instructor dataset")
+            app.config["SEED_ERROR"] = "The instructor dataset could not be opened. Try uploading a readable copy."
     app.extensions["repo"] = repo
 
     @app.context_processor
@@ -75,49 +80,60 @@ def create_app(test_config=None):
 
     @app.route("/dataset", methods=["GET", "POST"])
     def dataset():
-        report = None
+        report, rejected_report = None, False
         if request.method == "POST":
             upload = request.files.get("file")
             mode = request.form.get("mode", "replace")
             try:
                 if upload is None or not upload.filename:
                     raise DatasetError("Please choose a file before clicking Load dataset.")
-                records, report = load_bytes(upload.filename, upload.read())
+                if mode not in ("replace", "merge"):
+                    raise DatasetError("Choose Replace or Merge before loading the dataset.")
+                records, report = load_bytes(upload.filename, upload.read(MAX_UPLOAD_BYTES + 1))
+                store = repo.merge if mode == "merge" else repo.replace_all
+                store(records, report.filename, report)
             except DatasetError as exc:
                 flash(f"Upload rejected: {exc} Your {repo.count()} existing records were kept.", "error")
+                report, rejected_report = exc.report, exc.report is not None
+            except (OSError, sqlite3.Error):
+                app.logger.exception("Dataset upload could not be processed")
+                report = None
+                flash("Upload could not be processed. Your existing records were kept. Try again.", "error")
             else:
                 if mode == "merge":
-                    repo.merge(records, report.filename)
                     flash(f"{report.valid_rows} records merged from {report.filename} (matching IDs updated).",
                           "success")
                 else:
-                    repo.replace_all(records, report.filename)
                     flash(f"{report.valid_rows} of {report.total_rows} rows loaded from {report.filename}.",
                           "success")
                 app.config["SEED_ERROR"] = None
                 if report.skipped_count:
                     flash(f"{report.skipped_count} row(s) were skipped - see the load report below.", "warning")
-        return render_template("dataset.html", active="dataset", report=report, preview=repo.all()[:10],
-                               weights=WEIGHTS, csv_headers=CSV_HEADERS)
+        return render_template("dataset.html", active="dataset", report=report or repo.load_report(),
+                               rejected_report=rejected_report, preview=repo.all()[:10], weights=WEIGHTS,
+                               csv_headers=CSV_HEADERS)
 
     @app.post("/dataset/reset")
     def reset_dataset():
         try:
             records, report = load_path(app.config["SEED_FILE"])
+            repo.replace_all(records, report.filename, report)
         except FileNotFoundError:
             flash(f"Could not restore: data/{Path(app.config['SEED_FILE']).name} is missing. "
                   f"Your {repo.count()} current records were kept.", "error")
         except DatasetError as exc:
             flash(f"Could not restore the instructor dataset: {exc}", "error")
+        except (OSError, sqlite3.Error):
+            app.logger.exception("Instructor dataset could not be restored")
+            flash("The instructor dataset could not be restored. Your existing records were kept.", "error")
         else:
-            repo.replace_all(records, report.filename)
             app.config["SEED_ERROR"] = None
             flash(f"Instructor dataset restored: {report.valid_rows} records from {report.filename}.", "success")
         return redirect(url_for("dataset"))
 
     @app.get("/students")
     def explorer():
-        filters, errors = parse_filters(request.args, repo.programs() or KNOWN_PROGRAMS)
+        filters, errors = parse_filters(request.args)
         for message in errors:
             flash(message, "error")
         page, per_page = parse_paging(request.args)
@@ -128,7 +144,7 @@ def create_app(test_config=None):
         return render_template("explorer.html", active="explorer", rows=rows[(page - 1) * per_page: page * per_page],
                                total=len(rows), filters=filters, args=request.args, filtered=summarise(rows),
                                page=page, pages=pages, per_page=per_page, page_sizes=PAGE_SIZES,
-                               keep=keep, programs=repo.programs() or KNOWN_PROGRAMS,
+                               keep=keep, programs=KNOWN_PROGRAMS,
                                is_filtered=any(k not in ("sort", "order") for k in keep))
 
     @app.get("/students/reset")
@@ -138,13 +154,13 @@ def create_app(test_config=None):
 
     @app.get("/students/export.csv")
     def export_csv():
-        filters, _ = parse_filters(request.args, repo.programs() or KNOWN_PROGRAMS)
+        filters, _ = parse_filters(request.args)
         rows = repo.query(**filters)
         buffer = io.StringIO()
         writer = csv.writer(buffer)
         writer.writerow(CSV_HEADERS + ["Result"])
         for r in rows:
-            writer.writerow([f"{r[c]:g}" if isinstance(r[c], float) else r[c] for c in COLUMNS]
+            writer.writerow([str(r[c]).removesuffix(".0") if isinstance(r[c], float) else r[c] for c in COLUMNS]
                             + ["Pass" if r["overall_score"] >= PASS_MARK else "Fail"])
         filtered = any(k not in ("sort", "order") for k in active_filters(filters))
         name = "filtered_students.csv" if filtered else "all_students.csv"

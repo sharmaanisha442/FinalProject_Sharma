@@ -4,6 +4,8 @@ Keeping them in one file means the pass mark or a grade band only has to
 change in one place.
 """
 
+from math import isfinite
+
 PASS_MARK = 60  # instructor note: an overall score of 60 or higher passes
 
 # Overall_Score in the instructor file is 30% assignment + 30% midterm + 40% final.
@@ -29,6 +31,13 @@ FIELDS = {
 CSV_HEADERS = [csv for csv, _ in FIELDS.values()]
 YEARS = (1, 2, 3, 4)
 MAX_STUDY_HOURS = 80  # a sanity bound; the instructor data runs from 2 to 30
+
+
+def finite_number(text):
+    value = float(text)
+    if not isfinite(value):
+        raise ValueError
+    return value
 
 
 def weighted_overall(assignment, midterm, final):

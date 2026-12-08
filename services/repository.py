@@ -4,10 +4,13 @@ All SQL lives here so the Flask routes never build queries themselves.
 Filter values are always passed as parameters (never pasted into the SQL
 string), and sort columns come from a fixed whitelist.
 """
+import json
 import sqlite3
 from contextlib import closing
+from dataclasses import asdict
 from datetime import datetime
 
+from .dataset_loader import LoadReport
 from .rules import FIELDS, PASS_MARK
 
 COLUMNS = list(FIELDS)  # student_id, program, ..., grade
@@ -60,26 +63,47 @@ class StudentRepository:
         return db
 
     # ---- dataset level -------------------------------------------------
-    def replace_all(self, records, source):
+    def seed_if_unloaded(self, records, source, report):
+        """Initialize a new store once, even if another process starts concurrently."""
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM meta WHERE key = 'source'").fetchone() or db.execute(
+                "SELECT 1 FROM students LIMIT 1"
+            ).fetchone():
+                return
+            db.executemany(_INSERT, records)
+            self._set_meta(db, source, report)
+
+    def replace_all(self, records, source, report=None):
         with closing(self._connect()) as db, db:
             db.execute("DELETE FROM students")
             db.executemany(_INSERT, records)
-            self._set_meta(db, source)
+            self._set_meta(db, source, report)
 
-    def merge(self, records, source):
+    def merge(self, records, source, report=None):
         """Insert new IDs and update the ones that already exist."""
         with closing(self._connect()) as db, db:
             db.executemany(_UPSERT, records)
-            self._set_meta(db, source)
+            self._set_meta(db, source, report)
 
-    def _set_meta(self, db, source):
+    def _set_meta(self, db, source, report):
         stamp = datetime.now().strftime("%b %d, %Y %I:%M %p")
+        metadata = [("source", source), ("loaded_at", stamp)]
+        if report is None:
+            db.execute("DELETE FROM meta WHERE key = 'load_report'")
+        else:
+            metadata.append(("load_report", json.dumps(asdict(report))))
         db.executemany("INSERT INTO meta VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                       [("source", source), ("loaded_at", stamp)])
+                       metadata)
 
     def meta(self):
         with closing(self._connect()) as db:
-            return {r["key"]: r["value"] for r in db.execute("SELECT key, value FROM meta")}
+            return dict(db.execute("SELECT key, value FROM meta WHERE key != 'load_report'"))
+
+    def load_report(self):
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT value FROM meta WHERE key = 'load_report'").fetchone()
+            return LoadReport(**json.loads(row["value"])) if row else None
 
     def count(self):
         with closing(self._connect()) as db:
@@ -103,9 +127,10 @@ class StudentRepository:
         clauses, params = [], []
         search = (search or "").strip().upper()
         if search:
-            # "S0042" finds one student; a partial value such as "S004" or "42" finds every ID containing it
-            clauses.append("student_id LIKE ?")
-            params.append(f"%{search}%")
+            # An exact ID wins even when a longer ID contains the same text.
+            clauses.append("(student_id = ? OR ("
+                           "NOT EXISTS (SELECT 1 FROM students WHERE student_id = ?) AND student_id LIKE ?))")
+            params.extend((search, search, f"%{search}%"))
         if program and program != "all":
             clauses.append("program = ?"); params.append(program)
         if year is not None:

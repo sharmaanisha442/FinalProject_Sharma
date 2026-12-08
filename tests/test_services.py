@@ -23,6 +23,7 @@ class LoaderTests(unittest.TestCase):
         records, report = load_path(DATASET)
         self.assertEqual((report.total_rows, report.valid_rows, report.skipped_count), (200, 200, 0))
         self.assertEqual(report.repairs, [])  # every overall score and grade is already consistent
+        self.assertEqual(report.notices, [])
         self.assertEqual(records[0], {
             "student_id": "S0001", "program": "Data Science", "academic_year": 2, "study_hours": 14.0,
             "attendance": 90.0, "assignment_score": 71.0, "midterm_score": 58.0, "final_exam_score": 69.0,
@@ -63,6 +64,29 @@ class LoaderTests(unittest.TestCase):
         with self.assertRaisesRegex(DatasetError, "no student records"):
             load_bytes("t.csv", HEADER.encode())
 
+    def test_structurally_malformed_csv_and_workbook_are_rejected(self):
+        fixtures = [
+            ("temporary_duplicate_header.csv", HEADER.strip() + ",Student_ID\n", "Duplicate column"),
+            ("temporary_extra_cell.csv", HEADER + "S0001,Data Science,2,14,90,71,58,69,66.3,D,extra\n",
+             "more fields than the header"),
+            ("temporary_broken_quotes.csv", HEADER + '"unclosed\n', "could not be read"),
+            ("temporary_broken_workbook.xlsx", "not an Excel workbook", "workbook could not be read"),
+        ]
+        for name, raw, message in fixtures:
+            with self.subTest(name=name), self.assertRaisesRegex(DatasetError, message):
+                load_bytes(name, raw.encode())
+
+    def test_report_identifies_invalid_rows_and_keeps_supplied_overall(self):
+        raw = (HEADER + "\nS0001,Data Science,2,14,,71,58,69,66.3,D\n"
+               "S0002,Data Science,2,14,90,71,58,69,75,C\n"
+               "s0002,Data Science,2,14,90,71,58,69,,\n")
+        records, report = load_bytes("temporary_row_checks.csv", raw.encode())
+        self.assertEqual(records[0]["overall_score"], 75.0)
+        self.assertEqual(report.skipped, [(3, "Attendance_Percent is missing")])
+        self.assertEqual(report.duplicate_ids, [(5, "S0002")])
+        self.assertEqual((report.cleaned_cells, report.repairs), (0, []))
+        self.assertEqual(report.notices[0][0], 4)
+
     def test_xlsx_with_spaced_headers_supported(self):
         buffer = BytesIO()
         pd.DataFrame({"Student ID": ["S0300"], "Program": ["Cybersecurity"], "Academic Year": [3],
@@ -86,6 +110,8 @@ class RepositoryAndAnalyticsTests(unittest.TestCase):
     def test_search_by_student_id(self):
         self.assertEqual([r["student_id"] for r in self.repo.query(search="s0042")], ["S0042"])
         self.assertEqual(len(self.repo.query(search="S004")), 10)  # S0040-S0049
+        self.repo.add({**self.repo.get("S0042"), "student_id": "S00421"})
+        self.assertEqual([r["student_id"] for r in self.repo.query(search="S0042")], ["S0042"])
 
     def test_filters(self):
         self.assertEqual(len(self.repo.query(program="Data Science")), 55)

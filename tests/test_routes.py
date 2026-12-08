@@ -1,8 +1,10 @@
 """Integration tests that drive the Flask routes with the test client."""
+import csv
 import tempfile
 import unittest
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 from app import create_app
 
@@ -68,6 +70,35 @@ class RouteTests(unittest.TestCase):
         self.assertIn("1 of 2 rows loaded", html)
         self.assertIn("Assignment_Score 168 is outside 0-100", html)
 
+    def test_rejected_file_lists_bad_rows_and_keeps_the_previous_load_report(self):
+        raw = HEADER + "S0001,Data Science,2,14,,71,58,69,66.3,D\n"
+        response = self.client.post("/dataset", data={"file": (BytesIO(raw.encode()), "temporary_invalid.csv")})
+        html = response.get_data(as_text=True)
+        self.assertIn("Rejected upload", html)
+        self.assertIn("Attendance_Percent is missing", html)
+        self.assertIn("200 existing records were kept", html)
+        self.assertIn("Load report &middot; Student_Performance_Dataset.csv", self.page("/dataset")[1])
+
+    def test_storage_failure_rolls_back_dataset_replacement(self):
+        repo = self.app.extensions["repo"]
+        raw = HEADER + "S0201,Data Science,2,14,90,71,58,69,66.3,D\n"
+        with patch("services.repository._INSERT", "INSERT INTO nonexistent_table VALUES (?)"), self.assertLogs():
+            response = self.client.post("/dataset", data={"file": (BytesIO(raw.encode()), "temporary.csv")})
+        self.assertIn("Upload could not be processed", response.get_data(as_text=True))
+        self.assertEqual(repo.count(), 200)
+        self.assertIsNotNone(repo.get("S0042"))
+
+    def test_export_keeps_filtered_order_across_pages(self):
+        dataset = Path(self.app.config["SEED_FILE"])
+        with dataset.open(encoding="utf-8", newline="") as file:
+            original = [r for r in csv.DictReader(file) if r["Program"] == "Data Science"]
+        original.sort(key=lambda r: (-float(r["Attendance_Percent"]), r["Student_ID"]))
+        response = self.client.get("/students/export.csv?program=Data+Science&sort=attendance&order=desc&page=2")
+        records = list(csv.DictReader(response.get_data(as_text=True).splitlines()))
+        self.assertEqual(len(records), 55)
+        self.assertEqual(list(records[0]), [*original[0], "Result"])
+        self.assertEqual([r["Student_ID"] for r in records], [r["Student_ID"] for r in original])
+
     def test_add_student_validation_and_success(self):
         r = self.client.post("/students/new", data={"student_id": "S0201", "program": "", "academic_year": "2",
                                                      "study_hours": "10", "attendance": "105",
@@ -106,6 +137,14 @@ class RouteTests(unittest.TestCase):
         html = app.test_client().get("/").get_data(as_text=True)
         self.assertIn("instructor dataset was not found", html)
         self.assertIn("No student records yet", html)
+
+    def test_intentionally_empty_store_stays_empty_on_restart(self):
+        repo = self.app.extensions["repo"]
+        report = repo.load_report()
+        repo.replace_all([repo.get("S0042")], report.filename, report)
+        repo.delete("S0042")
+        restarted = create_app({"TESTING": True, "DATABASE": repo.db_path})
+        self.assertEqual(restarted.test_client().get("/health").json["records"], 0)
 
 
 if __name__ == "__main__":

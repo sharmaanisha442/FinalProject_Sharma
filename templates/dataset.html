@@ -23,7 +23,7 @@
   <div class="card">
     <h2>Current dataset</h2>
     <dl class="kv">
-      <dt>Source file</dt><dd>{{ source }}</dd>
+      <dt>Latest source file</dt><dd>{{ source }}</dd>
       <dt>Records stored</dt><dd>{{ record_count }}</dd>
       <dt>Columns</dt><dd>{{ csv_headers|length }} ({{ csv_headers[0] }} &hellip; {{ csv_headers[-1] }})</dd>
       <dt>Storage</dt><dd>SQLite (instance/students.db)</dd>
@@ -34,20 +34,21 @@
 </div>
 {% if report %}
 <div class="card">
-  <h2>Load report &mdash; {{ report.filename }}</h2>
+  <h2>{{ 'Rejected upload' if rejected_report else 'Load report' }} &middot; {{ report.filename }}</h2>
   <div class="grid g4" style="margin-bottom:8px">
     <div class="stat"><span>Rows read</span><strong>{{ report.total_rows }}</strong></div>
     <div class="stat"><span>Valid rows loaded</span><strong>{{ report.valid_rows }}</strong></div>
     <div class="stat"><span>Values filled / corrected</span><strong>{{ report.repairs|length }}</strong><small>{{ report.cleaned_cells }} cell{{ "" if report.cleaned_cells == 1 else "s" }} tidied (spaces, letter case)</small></div>
     <div class="stat"><span>Rows skipped</span><strong>{{ report.skipped_count }}</strong><small>invalid or duplicate</small></div>
   </div>
-  {% if report.skipped or report.duplicate_ids or report.repairs %}
+  {% if report.skipped or report.duplicate_ids or report.repairs or report.notices %}
   <ul class="report">
     {% for line, reason in report.skipped %}<li><b>Skipped</b> line {{ line }}: {{ reason }}</li>{% endfor %}
     {% for line, sid in report.duplicate_ids %}<li><b>Skipped</b> line {{ line }}: duplicate Student_ID {{ sid }} (first occurrence kept)</li>{% endfor %}
     {% for line, note in report.repairs %}<li><b>Fixed</b> line {{ line }}: {{ note }}</li>{% endfor %}
+    {% for line, note in report.notices %}<li><b>Note</b> line {{ line }}: {{ note }}</li>{% endfor %}
   </ul>
-  {% else %}<p class="hint">No missing, invalid or duplicate values were found. Every Overall_Score matches the 30/30/40 weighting and every Grade matches its score band.</p>{% endif %}
+  {% else %}<p class="hint">All rows passed validation. No values needed repair.</p>{% endif %}
 </div>
 {% endif %}
 <div class="card">

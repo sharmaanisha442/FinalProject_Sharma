@@ -10,15 +10,19 @@ be repaired instead of rejected:
   * a blank Overall_Score is calculated from the three component scores, and
   * a blank or inconsistent Grade is re-derived from the overall score.
 """
+import csv
 import re
+from collections import Counter
 from dataclasses import dataclass, field
-from io import BytesIO
-from math import isfinite
+from io import BytesIO, StringIO
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile
 
 import pandas as pd
+from openpyxl.utils.exceptions import InvalidFileException
 
-from .rules import FIELDS, MAX_STUDY_HOURS, YEARS, letter_grade, weighted_overall
+from .rules import FIELDS, MAX_STUDY_HOURS, YEARS, finite_number, letter_grade, weighted_overall
 
 ALLOWED_EXTENSIONS = {".csv", ".xlsx"}
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MB, far more than a 200-row class file needs
@@ -32,7 +36,11 @@ REQUIRED = [h for h in HEADER_MAP if h not in ("overall_score", "grade")]  # the
 
 
 class DatasetError(ValueError):
-    """Raised when a file cannot be used at all (wrong type, empty, missing columns)."""
+    """A rejected file, with a row report when validation reached that stage."""
+
+    def __init__(self, message, report=None):
+        super().__init__(message)
+        self.report = report
 
 
 @dataclass
@@ -44,6 +52,7 @@ class LoadReport:
     skipped: list = field(default_factory=list)       # (line, reason)
     duplicate_ids: list = field(default_factory=list)  # (line, id)
     repairs: list = field(default_factory=list)       # (line, what was filled in or corrected)
+    notices: list = field(default_factory=list)       # (line, discrepancy kept as supplied)
 
     @property
     def skipped_count(self):
@@ -52,6 +61,22 @@ class LoadReport:
 
 def normalise_header(name):
     return re.sub(r"\s+", "_", str(name).strip().lower())
+
+
+def _read_csv(raw):
+    reader = csv.reader(StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
+    headers = next((row for row in reader if any(cell.strip() for cell in row)), [])
+    records, lines = [], []
+    next_line = reader.line_num + 1
+    for row in reader:
+        line, next_line = next_line, reader.line_num + 1
+        if not row or (len(row) == 1 and not row[0].strip()):
+            continue
+        if len(row) > len(headers):
+            raise DatasetError(f"CSV line {line} has more fields than the header.")
+        records.append(row + [""] * (len(headers) - len(row)))
+        lines.append(line)
+    return pd.DataFrame(records, columns=headers, index=lines)
 
 
 def read_table(filename, raw):
@@ -67,17 +92,28 @@ def read_table(filename, raw):
         raise DatasetError("The selected file is empty.")
     try:
         if ext == ".csv":
-            text = raw.decode("utf-8-sig")
-            frame = pd.read_csv(BytesIO(text.encode("utf-8")), dtype=str, keep_default_na=False)
+            frame = _read_csv(raw)
         else:
-            frame = pd.read_excel(BytesIO(raw), dtype=str, keep_default_na=False)
+            sheet = pd.read_excel(BytesIO(raw), engine="openpyxl", header=None, dtype=str, keep_default_na=False)
+            if sheet.empty:
+                raise DatasetError("The selected file is empty.")
+            frame = sheet.iloc[1:].copy()
+            frame.columns = sheet.iloc[0]
+            frame.index += 1  # DataFrame index is the Excel row number
+    except DatasetError:
+        raise
     except UnicodeDecodeError:
         raise DatasetError("The CSV file is not UTF-8 text. Re-save it as CSV UTF-8.") from None
-    except pd.errors.EmptyDataError:
-        raise DatasetError("The selected file is empty.") from None
-    except Exception as exc:  # corrupted xlsx, broken CSV quoting, etc.
-        raise DatasetError(f"The file could not be read ({type(exc).__name__}).") from None
+    except csv.Error as exc:
+        raise DatasetError(f"The CSV file could not be read: {exc}.") from None
+    except (BadZipFile, InvalidFileException, ParseError, KeyError, OSError, ValueError):
+        raise DatasetError("The Excel workbook could not be read. Choose a valid .xlsx workbook.") from None
+    if len(frame.columns) == 0:
+        raise DatasetError("The selected file is empty.")
     frame.columns = [normalise_header(c) for c in frame.columns]
+    duplicates = [col for col, count in Counter(frame.columns).items() if col and count > 1]
+    if duplicates:
+        raise DatasetError("Duplicate column header(s): " + ", ".join(duplicates) + ".")
     missing = [FIELDS[HEADER_MAP[h]][0] for h in REQUIRED if h not in frame.columns]
     if missing:
         raise DatasetError("Missing required column(s): " + ", ".join(missing)
@@ -90,13 +126,6 @@ def read_table(filename, raw):
     return frame.rename(columns=HEADER_MAP)
 
 
-def _number(text):
-    value = float(text)
-    if not isfinite(value):
-        raise ValueError
-    return value
-
-
 class _RowError(Exception):
     pass
 
@@ -107,7 +136,7 @@ def _numeric(row, column, low, high, whole=False):
     if not raw:
         raise _RowError(f"{label} is missing")
     try:
-        value = _number(raw)
+        value = finite_number(raw)
     except ValueError:
         raise _RowError(f'{label} "{raw}" is not a number') from None
     if whole and not value.is_integer():
@@ -117,8 +146,8 @@ def _numeric(row, column, low, high, whole=False):
     return int(value) if whole else value
 
 
-def _clean_row(row, line, report):
-    """Return a clean record dict for one row, or raise _RowError with the reason."""
+def _clean_row(row):
+    """Validate a row and collect the changes to report if it is accepted."""
     raw_id = str(row["student_id"])
     sid = raw_id.strip().upper()
     if not sid:
@@ -133,7 +162,8 @@ def _clean_row(row, line, report):
     match = next((p for p in KNOWN_PROGRAMS if p.lower() == program.lower()), None)
     if match is None:
         raise _RowError(f'Program "{program}" is not one of the four course programs')
-    report.cleaned_cells += (raw_id != sid) + (raw_program != match)
+    cleaned_cells = (raw_id != sid) + (raw_program != match)
+    repairs, notices = [], []
 
     record = {"student_id": sid, "program": match,
               "academic_year": _numeric(row, "academic_year", min(YEARS), max(YEARS), whole=True),
@@ -146,33 +176,32 @@ def _clean_row(row, line, report):
     if str(row["overall_score"]).strip():
         record["overall_score"] = _numeric(row, "overall_score", 0, 100)
         if abs(record["overall_score"] - expected) > OVERALL_TOLERANCE:
-            report.repairs.append((line, f"Overall_Score {record['overall_score']:g} does not match the "
-                                         f"30/30/40 weighting ({expected:g}); file value kept"))
+            notices.append(f"Overall_Score {record['overall_score']:g} differs from the "
+                           f"30/30/40 weighting ({expected:g}); file value kept")
     else:
         record["overall_score"] = expected
-        report.repairs.append((line, f"Overall_Score was blank; calculated as {expected:g}"))
+        repairs.append(f"Overall_Score was blank; calculated as {expected:g}")
 
     derived = letter_grade(record["overall_score"])
     given = str(row["grade"]).strip().upper()
     if not given:
-        report.repairs.append((line, f"Grade was blank; set to {derived}"))
+        repairs.append(f"Grade was blank; set to {derived}")
     elif given != derived:
-        report.repairs.append((line, f'Grade "{str(row["grade"]).strip()}" did not match overall '
-                                     f"{record['overall_score']:g}; corrected to {derived}"))
+        repairs.append(f'Grade "{str(row["grade"]).strip()}" did not match overall '
+                       f"{record['overall_score']:g}; corrected to {derived}")
     elif given != str(row["grade"]):
-        report.cleaned_cells += 1
+        cleaned_cells += 1
     record["grade"] = derived
-    return record
+    return record, cleaned_cells, repairs, notices
 
 
 def clean_rows(frame, filename="upload"):
     """Validate every row. Returns (records, LoadReport)."""
     report = LoadReport(filename=filename, total_rows=len(frame))
     records, seen = [], set()
-    for index, row in frame.iterrows():
-        line = index + 2  # +1 for the header row, +1 because spreadsheets count from 1
+    for line, row in frame.iterrows():
         try:
-            record = _clean_row(row, line, report)
+            record, cleaned_cells, repairs, notices = _clean_row(row)
         except _RowError as exc:
             report.skipped.append((line, str(exc)))
             continue
@@ -181,9 +210,12 @@ def clean_rows(frame, filename="upload"):
             continue
         seen.add(record["student_id"])
         records.append(record)
+        report.cleaned_cells += cleaned_cells
+        report.repairs.extend((line, message) for message in repairs)
+        report.notices.extend((line, message) for message in notices)
     report.valid_rows = len(records)
     if not records:
-        raise DatasetError("No valid student records were found, so the current data was kept.")
+        raise DatasetError("No valid student records were found.", report=report)
     return records, report
 
 
