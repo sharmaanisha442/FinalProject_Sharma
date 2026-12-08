@@ -1,0 +1,9 @@
+Student_ID,Program,Academic_Year,Study_Hours_Per_Week,Attendance_Percent,Assignment_Score,Midterm_Score,Final_Exam_Score,Overall_Score,Grade,Result
+S0193,Computer Science,2,25,94,100,87,95,94.1,A,Pass
+S0025,Information Technology,3,24,97,95,92,94,93.7,A,Pass
+S0194,Cybersecurity,2,28,100,100,81,95,92.3,A,Pass
+S0018,Data Science,1,28,99,92,94,91,92.2,A,Pass
+S0094,Computer Science,2,24,93,87,100,88,91.3,A,Pass
+S0100,Computer Science,3,28,97,88,96,90,91.2,A,Pass
+S0147,Cybersecurity,1,26,95,80,98,94,91,A,Pass
+S0122,Information Technology,4,30,95,90,100,83,90.2,A,Pass

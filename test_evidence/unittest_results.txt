@@ -1,0 +1,44 @@
+Python 3.12.10
+Command: python -m unittest -v
+
+test_add_student_validation_and_success (tests.test_routes.RouteTests.test_add_student_validation_and_success) ... ok
+test_all_pages_open (tests.test_routes.RouteTests.test_all_pages_open) ... ok
+test_chart_png_and_unknown_chart (tests.test_routes.RouteTests.test_chart_png_and_unknown_chart) ... ok
+test_export_filtered_csv (tests.test_routes.RouteTests.test_export_filtered_csv) ... ok
+test_export_keeps_filtered_order_across_pages (tests.test_routes.RouteTests.test_export_keeps_filtered_order_across_pages) ... ok
+test_filter_errors_are_shown_not_crashing (tests.test_routes.RouteTests.test_filter_errors_are_shown_not_crashing) ... ok
+test_instructor_dataset_seeded_on_first_run (tests.test_routes.RouteTests.test_instructor_dataset_seeded_on_first_run) ... ok
+test_intentionally_empty_store_stays_empty_on_restart (tests.test_routes.RouteTests.test_intentionally_empty_store_stays_empty_on_restart) ... ok
+test_missing_seed_file_reported (tests.test_routes.RouteTests.test_missing_seed_file_reported) ... ok
+test_missing_student_404 (tests.test_routes.RouteTests.test_missing_student_404) ... ok
+test_rejected_file_lists_bad_rows_and_keeps_the_previous_load_report (tests.test_routes.RouteTests.test_rejected_file_lists_bad_rows_and_keeps_the_previous_load_report) ... ok
+test_reset_filters (tests.test_routes.RouteTests.test_reset_filters) ... ok
+test_search_filter_sort_and_paging (tests.test_routes.RouteTests.test_search_filter_sort_and_paging) ... ok
+test_storage_failure_rolls_back_dataset_replacement (tests.test_routes.RouteTests.test_storage_failure_rolls_back_dataset_replacement) ... ok
+test_upload_txt_rejected_and_data_kept (tests.test_routes.RouteTests.test_upload_txt_rejected_and_data_kept) ... ok
+test_upload_with_bad_rows (tests.test_routes.RouteTests.test_upload_with_bad_rows) ... ok
+test_bad_rows_are_skipped_and_reported (tests.test_services.LoaderTests.test_bad_rows_are_skipped_and_reported) ... ok
+test_empty_file_and_header_only_rejected (tests.test_services.LoaderTests.test_empty_file_and_header_only_rejected) ... ok
+test_instructor_dataset_loads_all_rows (tests.test_services.LoaderTests.test_instructor_dataset_loads_all_rows) ... ok
+test_missing_column_rejected (tests.test_services.LoaderTests.test_missing_column_rejected) ... ok
+test_missing_overall_and_grade_are_filled (tests.test_services.LoaderTests.test_missing_overall_and_grade_are_filled) ... ok
+test_report_identifies_invalid_rows_and_keeps_supplied_overall (tests.test_services.LoaderTests.test_report_identifies_invalid_rows_and_keeps_supplied_overall) ... ok
+test_structurally_malformed_csv_and_workbook_are_rejected (tests.test_services.LoaderTests.test_structurally_malformed_csv_and_workbook_are_rejected) ... ok
+test_unsupported_extension_rejected (tests.test_services.LoaderTests.test_unsupported_extension_rejected) ... ok
+test_xlsx_with_spaced_headers_supported (tests.test_services.LoaderTests.test_xlsx_with_spaced_headers_supported) ... ok
+test_add_update_delete (tests.test_services.RepositoryAndAnalyticsTests.test_add_update_delete) ... ok
+test_charts_show_zero_and_perfect_scores (tests.test_services.RepositoryAndAnalyticsTests.test_charts_show_zero_and_perfect_scores) ... ok
+test_every_chart_renders (tests.test_services.RepositoryAndAnalyticsTests.test_every_chart_renders) ... ok
+test_filters (tests.test_services.RepositoryAndAnalyticsTests.test_filters) ... ok
+test_grade_rules (tests.test_services.RepositoryAndAnalyticsTests.test_grade_rules) ... ok
+test_search_by_student_id (tests.test_services.RepositoryAndAnalyticsTests.test_search_by_student_id) ... ok
+test_sorting (tests.test_services.RepositoryAndAnalyticsTests.test_sorting) ... ok
+test_summary_statistics (tests.test_services.RepositoryAndAnalyticsTests.test_summary_statistics) ... ok
+test_filter_validation (tests.test_services.ValidatorTests.test_filter_validation) ... ok
+test_overall_is_calculated_on_the_form (tests.test_services.ValidatorTests.test_overall_is_calculated_on_the_form) ... ok
+test_student_form_errors (tests.test_services.ValidatorTests.test_student_form_errors) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 2.726s
+
+OK
