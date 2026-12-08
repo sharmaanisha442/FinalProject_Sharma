@@ -22,7 +22,7 @@ from zipfile import BadZipFile
 import pandas as pd
 from openpyxl.utils.exceptions import InvalidFileException
 
-from .rules import FIELDS, MAX_STUDY_HOURS, YEARS, finite_number, letter_grade, weighted_overall
+from .rules import FIELDS, GRADE_BOUNDS, MAX_STUDY_HOURS, YEARS, finite_number, letter_grade, weighted_overall
 
 ALLOWED_EXTENSIONS = {".csv", ".xlsx"}
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MB, far more than a 200-row class file needs
@@ -32,7 +32,6 @@ OVERALL_TOLERANCE = 0.5  # allowed gap between the file's overall score and the 
 
 # normalised header -> database column
 HEADER_MAP = {csv.lower(): column for column, (csv, _) in FIELDS.items()}
-REQUIRED = [h for h in HEADER_MAP if h not in ("overall_score", "grade")]  # these two can be rebuilt
 
 
 class DatasetError(ValueError):
@@ -114,15 +113,12 @@ def read_table(filename, raw):
     duplicates = [col for col, count in Counter(frame.columns).items() if col and count > 1]
     if duplicates:
         raise DatasetError("Duplicate column header(s): " + ", ".join(duplicates) + ".")
-    missing = [FIELDS[HEADER_MAP[h]][0] for h in REQUIRED if h not in frame.columns]
+    missing = [FIELDS[HEADER_MAP[h]][0] for h in HEADER_MAP if h not in frame.columns]
     if missing:
         raise DatasetError("Missing required column(s): " + ", ".join(missing)
                            + ". Check that the file is the student performance dataset.")
     if frame.empty:
         raise DatasetError("The file has a header row but no student records.")
-    for optional in ("overall_score", "grade"):
-        if optional not in frame.columns:
-            frame[optional] = ""
     return frame.rename(columns=HEADER_MAP)
 
 
@@ -167,7 +163,7 @@ def _clean_row(row):
 
     record = {"student_id": sid, "program": match,
               "academic_year": _numeric(row, "academic_year", min(YEARS), max(YEARS), whole=True),
-              "study_hours": _numeric(row, "study_hours", 0, MAX_STUDY_HOURS),
+              "study_hours": _numeric(row, "study_hours", 0, MAX_STUDY_HOURS, whole=True),
               "attendance": _numeric(row, "attendance", 0, 100)}
     for column in ("assignment_score", "midterm_score", "final_exam_score"):
         record[column] = _numeric(row, column, 0, 100)
@@ -186,6 +182,8 @@ def _clean_row(row):
     given = str(row["grade"]).strip().upper()
     if not given:
         repairs.append(f"Grade was blank; set to {derived}")
+    elif given not in GRADE_BOUNDS:
+        raise _RowError(f'Grade "{given}" must be A, B, C, D or F')
     elif given != derived:
         repairs.append(f'Grade "{str(row["grade"]).strip()}" did not match overall '
                        f"{record['overall_score']:g}; corrected to {derived}")

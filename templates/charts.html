@@ -14,7 +14,8 @@
 <div class="card chart">
   {% if stats.count %}
   <figure>
-    <img src="{{ url_for('chart_image', kind=kind, program=program) }}" alt="{{ charts[kind] }}, {{ program if program != 'all' else 'all programs' }}">
+    <p class="alert error" hidden data-chart-error>The chart could not be drawn. <a href="{{ request.full_path }}">Retry this chart</a> or <a href="{{ url_for('analytics') }}">view the statistics</a>.</p>
+    <img onerror="this.hidden = true; this.previousElementSibling.hidden = false" src="{{ url_for('chart_image', kind=kind, program=program) }}" alt="{{ charts[kind] }}, {{ program if program != 'all' else 'all programs' }}">
     <figcaption class="actions chart-meta">
       <span class="hint">{{ program if program != 'all' else 'All programs' }} &middot; {{ stats.count }} students &middot; {{ source }}</span>
       <a class="btn ghost small" href="{{ url_for('chart_image', kind=kind, program=program, download=1) }}">Download PNG</a>

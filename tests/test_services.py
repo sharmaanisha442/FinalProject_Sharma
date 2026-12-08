@@ -1,5 +1,8 @@
 """Unit tests for loading, validation, storage, analytics and charts."""
+import csv
 import tempfile
+from collections import Counter
+from statistics import mean
 import unittest
 from io import BytesIO
 from pathlib import Path
@@ -49,6 +52,24 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual((records[0]["overall_score"], records[0]["grade"]), (81.0, "B"))
         self.assertEqual(records[1]["grade"], "A")  # wrong letter in the file is corrected
         self.assertEqual(len(report.repairs), 3)
+
+    def test_ten_headers_and_valid_letter_and_whole_hours(self):
+        for header in ("Overall_Score", "Grade"):
+            columns = HEADER.strip().split(",")
+            columns.remove(header)
+            with self.subTest(header=header), self.assertRaisesRegex(DatasetError, header):
+                load_bytes("incomplete.csv", ",".join(columns).encode())
+
+        raw = (HEADER + "S0001,Data Science,2,14,90,71,58,69,66.3,D\n"
+               "S0002,Data Science,2,3.5,90,71,58,69,66.3,D\n"
+               "S0003,Data Science,2,10,90,71,58,69,66.3,E\n")
+        records, report = load_bytes("mixed.csv", raw.encode())
+        self.assertEqual([r["student_id"] for r in records], ["S0001"])
+        self.assertEqual(report.skipped_count, 2)
+        self.assertIn("whole number", report.skipped[0][1])
+        self.assertIn("must be A, B, C, D or F", report.skipped[1][1])
+        _, errors = validate_student({"study_hours": "4.5"})
+        self.assertIn("whole number", errors["study_hours"])
 
     def test_unsupported_extension_rejected(self):
         with self.assertRaisesRegex(DatasetError, "not supported"):
@@ -126,6 +147,48 @@ class RepositoryAndAnalyticsTests(unittest.TestCase):
         self.assertEqual([r["student_id"] for r in self.repo.query(sort="study_hours")[:3]],
                          ["S0011", "S0074", "S0090"])
         self.assertEqual(self.repo.query(sort="attendance", order="desc")[0]["attendance"], 100)
+
+    def test_each_filter_and_each_numeric_sort_against_source(self):
+        with DATASET.open(encoding="utf-8", newline="") as file:
+            source = list(csv.DictReader(file))
+        self.assertEqual(len({row["Student_ID"] for row in source}), 200)
+        for key, column, value in (("program", "Program", "Data Science"),
+                                   ("year", "Academic_Year", 2), ("grade", "Grade", "C")):
+            expected = [r["Student_ID"] for r in source if r[column] == str(value)]
+            with self.subTest(key=key):
+                self.assertEqual([r["student_id"] for r in self.repo.query(**{key: value})], expected)
+        for key, column in (("overall_score", "Overall_Score"), ("attendance", "Attendance_Percent"),
+                            ("study_hours", "Study_Hours_Per_Week")):
+            for order, sign in (("asc", 1), ("desc", -1)):
+                with self.subTest(key=key, order=order):
+                    expected = sorted(source, key=lambda r: (sign * float(r[column]), r["Student_ID"]))
+                    self.assertEqual([r["student_id"] for r in self.repo.query(sort=key, order=order)],
+                                     [r["Student_ID"] for r in expected])
+
+    def test_chart_marks_match_the_independent_csv(self):
+        with DATASET.open(encoding="utf-8", newline="") as file:
+            source = list(csv.DictReader(file))
+        rows = self.repo.all()
+        program = make_chart("program", rows).axes[0]
+        for label, bar in zip(program.get_yticklabels(), program.patches, strict=True):
+            self.assertAlmostEqual(bar.get_width(), mean(float(r["Overall_Score"]) for r in source
+                                                        if r["Program"] == label.get_text()))
+        grades = make_chart("grades", rows).axes[0]
+        self.assertEqual([tick.get_text() for tick in grades.get_xticklabels()], list("ABCDF"))
+        counts = Counter(r["Grade"] for r in source)
+        self.assertEqual([bar.get_height() for bar in grades.patches], [counts[g] for g in "ABCDF"])
+        scatter = make_chart("hours", rows).axes[0]
+        for points, passing in zip(scatter.collections, (True, False), strict=True):
+            expected = Counter((float(r["Study_Hours_Per_Week"]), float(r["Overall_Score"]))
+                               for r in source if (float(r["Overall_Score"]) >= 60) == passing)
+            self.assertEqual(Counter(map(tuple, points.get_offsets())), expected)
+        for ax in (program, grades, scatter):
+            self.assertTrue(ax.get_title() and ax.get_xlabel() and ax.get_ylabel())
+
+    def test_exactly_sixty_passes(self):
+        boundary = [{**self.repo.get("S0001"), "overall_score": 60.0, "grade": "D"}]
+        stats = summarise(boundary)
+        self.assertEqual((stats["passed"], stats["failed"], stats["pass_rate"]), (1, 0, 100.0))
 
     def test_summary_statistics(self):
         s = summarise(self.repo.all())

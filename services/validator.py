@@ -9,7 +9,7 @@ SEARCH_PATTERN = re.compile(r"^[A-Za-z0-9]*$")
 PAGE_SIZES = (25, 50, 100)
 
 NUMBER_FIELDS = (  # form field, label, low, high, whole number?
-    ("study_hours", "Study hours per week", 0, MAX_STUDY_HOURS, False),
+    ("study_hours", "Study hours per week", 0, MAX_STUDY_HOURS, True),
     ("attendance", "Attendance %", 0, 100, False),
     ("assignment_score", "Assignment score", 0, 100, False),
     ("midterm_score", "Midterm score", 0, 100, False),
@@ -45,7 +45,7 @@ def validate_student(form, require_id=True):
     else:
         clean["academic_year"] = int(raw_year)
 
-    for key, label, low, high, _ in NUMBER_FIELDS:
+    for key, label, low, high, whole in NUMBER_FIELDS:
         raw = (form.get(key) or "").strip()
         if not raw:
             errors[key] = f"{label} is required."
@@ -57,8 +57,10 @@ def validate_student(form, require_id=True):
             continue
         if not low <= value <= high:
             errors[key] = f"{label} must be between {low} and {high}."
+        elif whole and not value.is_integer():
+            errors[key] = f"{label} must be a whole number."
         else:
-            clean[key] = value
+            clean[key] = int(value) if whole else value
 
     if not errors:
         clean["overall_score"] = weighted_overall(clean["assignment_score"], clean["midterm_score"],

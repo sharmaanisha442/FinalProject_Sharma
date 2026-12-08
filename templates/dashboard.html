@@ -1,48 +1,46 @@
 {% extends "base.html" %}
+{% from 'icons.html' import icon %}
 {% block title %}Dashboard{% endblock %}
-{% block heading %}Overview Dashboard{% endblock %}
-{% block lead %}Performance, attendance, and outcomes across the active dataset.{% endblock %}
+{% block page_intro %}
+<header class="overview-hero">
+  <div class="hero-copy">
+    <div class="course-line"><span aria-hidden="true"></span>INFT 5103 · Python Programming</div>
+    <h1>Class overview</h1>
+    <p>{% if stats.count %}Academic performance across {{ stats.by_program|length }} program{{ 's' if stats.by_program|length != 1 }} and {{ stats.by_year|length }} academic year{{ 's' if stats.by_year|length != 1 }}.{% else %}Load the instructor dataset to explore class performance.{% endif %}</p>
+    <div class="actions"><a class="btn light" href="{{ url_for('explorer') }}">Explore students {{ icon('arrow') }}</a>
+      <a class="btn hero-secondary" href="{{ url_for('dataset') }}">Load dataset</a></div>
+  </div>
+</header>
+{% endblock %}
 {% block content %}
-<div class="hero">
-  <div><span class="hero-label">Active dataset</span>
-    <strong>{{ source if record_count else 'No records loaded' }}</strong>
-    {% if record_count %}<p>Last loaded {{ loaded_at }}</p>{% endif %}</div>
-  <div class="actions"><a class="btn light" href="{{ url_for('explorer') }}">Open Student Explorer</a>
-    <a class="btn hero-secondary" href="{{ url_for('dataset') }}">Load Dataset</a></div>
-</div>
 {% if stats.count %}
-<div class="grid g4">
-  <div class="stat"><span>Total students</span><strong>{{ stats.count }}</strong><small>{{ stats.by_program|length }} programs &middot; {{ stats.by_year|length }} academic years</small></div>
-  <div class="stat"><span>Average overall score</span><strong>{{ '%.2f'|format(stats.mean) }}</strong><small>Median {{ '%.2f'|format(stats.median) }}</small></div>
-  <div class="stat"><span>Pass rate</span><strong>{{ '%.1f'|format(stats.pass_rate) }}%</strong><small>{{ stats.passed }} pass &middot; {{ stats.failed }} fail</small></div>
-  <div class="stat"><span>Average attendance</span><strong>{{ '%.2f'|format(stats.mean_attendance) }}%</strong><small>avg. {{ '%.2f'|format(stats.mean_hours) }} study hrs/week</small></div>
+<div class="grid g4 highlights">
+  {% for label, value, note, symbol, tone in [
+    ('Total students', stats.count, stats.by_program|length|string ~ ' academic programs','explorer','green'),
+    ('Average overall score', '%.2f'|format(stats.mean), 'Out of 100 points','score','ochre'),
+    ('Pass rate', '%.1f'|format(stats.pass_rate) ~ '%', stats.passed|string ~ ' of ' ~ stats.count|string ~ ' students','cap','sage'),
+    ('Average attendance', '%.2f'|format(stats.mean_attendance) ~ '%', 'Across all records','calendar','rust')] %}
+  <div class="stat"><div class="metric-head"><span class="metric-icon {{ tone }}">{{ icon(symbol) }}</span><span>{{ label }}</span></div>
+    <strong>{{ value }}</strong><small>{{ note }}</small></div>
+  {% endfor %}
 </div>
-<div class="grid g2">
+<div class="grid g2 dashboard-charts">
   <section class="card dashboard-chart">
-    <div class="card-head"><h2>Average overall score by program</h2><a href="{{ url_for('charts', kind='program') }}">View chart &rsaquo;</a></div>
-    <p class="hint">Score out of 100</p>
-    <ul class="chart-list">
-      {% for group in stats.by_program|sort(attribute='mean', reverse=True) %}
-      <li>
-        <span>{{ group.program }}</span><strong>{{ '%.2f'|format(group['mean']) }}</strong>
-        <div class="bar" aria-hidden="true"><i style="width:{{ group['mean'] }}%"></i></div>
-      </li>
-      {% endfor %}
-    </ul>
+    <div class="card-head"><h2>Performance by program</h2><a class="icon-link" href="{{ url_for('charts', kind='program') }}" aria-label="Open average score chart">{{ icon('open') }}</a></div>
+    <p class="hint">Mean overall score · out of 100</p>
+    <ul class="chart-list">{% for group in stats.by_program|sort(attribute='mean', reverse=True) %}
+      <li><a href="{{ url_for('explorer', program=group.program) }}">{{ group.program }}</a><strong>{{ '%.2f'|format(group['mean']) }}</strong><div class="bar" aria-hidden="true"><i style="width:{{ group['mean'] }}%"></i></div></li>
+    {% endfor %}</ul>
   </section>
   <section class="card dashboard-chart">
-    <div class="card-head"><h2>Grade distribution</h2><a href="{{ url_for('charts', kind='grades') }}">View chart &rsaquo;</a></div>
-    <p class="hint">Students per grade</p>
-    <ul class="chart-list grade-list">
-      {% set maximum = (stats.grades|sort(attribute='count', reverse=True)|first)['count'] %}
-      {% for group in stats.grades %}
-      <li>
-        <span class="grade {{ group.grade }}">{{ group.grade }}</span>
-        <div class="bar" aria-hidden="true"><i class="{{ group.grade }}" style="width:{{ 100 * group['count'] / maximum }}%"></i></div>
-        <strong>{{ group['count'] }}</strong>
-      </li>
-      {% endfor %}
-    </ul>
+    <div class="card-head"><h2>Grade distribution</h2><a class="icon-link" href="{{ url_for('charts', kind='grades') }}" aria-label="Open grade distribution chart">{{ icon('open') }}</a></div>
+    <p class="hint">Student count by letter grade</p>
+    <div class="distribution">
+      <div class="donut" aria-hidden="true" style="background:conic-gradient({% for g in stats.grades %}var(--grade-{{ g.grade }}) {{ g.start_pct }}% {{ g.end_pct }}%{{ ', ' if not loop.last }}{% endfor %})">
+        <div><strong>{{ stats.count }}</strong><small>students</small></div>
+      </div>
+      <ul class="legend">{% for g in stats.grades %}<li><a href="{{ url_for('explorer', grade=g.grade) }}"><i style="background:var(--grade-{{ g.grade }})"></i>Grade {{ g.grade }}</a><b>{{ g['count'] }}</b><small>{{ '%g'|format(g.share|round(1)) }}%</small></li>{% endfor %}</ul>
+    </div>
   </section>
 </div>
 <div class="card">

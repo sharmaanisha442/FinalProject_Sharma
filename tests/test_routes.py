@@ -53,7 +53,7 @@ class RouteTests(unittest.TestCase):
         lines = r.get_data(as_text=True).strip().splitlines()
         self.assertEqual(r.headers["Content-Disposition"], "attachment; filename=filtered_students.csv")
         self.assertEqual(len(lines), 9)  # header + 8 A students
-        self.assertEqual(lines[1], "S0193,Computer Science,2,25,94,100,87,95,94.1,A,Pass")
+        self.assertEqual(lines[1], "S0193,Computer Science,2,25,94,100,87,95,94.1,A")
 
     def test_upload_txt_rejected_and_data_kept(self):
         r = self.client.post("/dataset", data={"file": (BytesIO(b"abc"), "notes.txt")},
@@ -96,7 +96,7 @@ class RouteTests(unittest.TestCase):
         response = self.client.get("/students/export.csv?program=Data+Science&sort=attendance&order=desc&page=2")
         records = list(csv.DictReader(response.get_data(as_text=True).splitlines()))
         self.assertEqual(len(records), 55)
-        self.assertEqual(list(records[0]), [*original[0], "Result"])
+        self.assertEqual(list(records[0]), list(original[0]))
         self.assertEqual([r["Student_ID"] for r in records], [r["Student_ID"] for r in original])
 
     def test_add_student_validation_and_success(self):
@@ -125,6 +125,13 @@ class RouteTests(unittest.TestCase):
         self.assertEqual((r.status_code, r.mimetype), (200, "image/png"))
         self.assertTrue(r.data.startswith(b"\x89PNG"))
         self.assertEqual(self.client.get("/chart/radar.png").status_code, 404)
+
+    def test_plot_failure_returns_feedback_and_charts_page_can_recover(self):
+        with patch("app.chart_png", side_effect=ValueError("drawing failed")), self.assertLogs():
+            response = self.client.get("/chart/hours.png")
+        self.assertEqual(response.status_code, 500)
+        self.assertIn("The chart could not be drawn", response.get_data(as_text=True))
+        self.assertEqual(self.client.get("/chart/hours.png").mimetype, "image/png")
 
     def test_missing_student_404(self):
         code, html = self.page("/students/S9999")

@@ -24,9 +24,9 @@ CHARTS = {
 }
 
 # The fill and marker also distinguish passing and failing records in scatter plots.
-BLUE, ORANGE = "#3662cd", "#b64432"
-INK, MUTED, GRID, REF = "#1d2940", "#52627a", "#e4ebf4", "#68758a"
-GRADE_COLORS = ("#214fc5", "#278169", "#657bd2", "#8a7bc0", ORANGE)
+GREEN, RUST = "#286555", "#a9523c"
+INK, MUTED, GRID, REF = "#213c36", "#536962", "#e1e6e1", "#68634d"
+GRADE_COLORS = ("#224c40", "#4f7863", "#92a88a", "#bb985a", RUST)
 SCORE_TICKS = range(0, 101, 20)
 SCORE_LIMITS = (-4, 105)
 SHORT = {"Computer Science": "Computer\nScience", "Information Technology": "Information\nTechnology",
@@ -53,9 +53,9 @@ def _pass_line(ax, vertical=False):
 def _scatter_with_trend(ax, df, x_col, x_label, title, stats_r, unit):
     good = df[df["overall_score"] >= PASS_MARK]
     bad = df[df["overall_score"] < PASS_MARK]
-    ax.scatter(good[x_col], good["overall_score"], s=40, color=BLUE, edgecolor="white", linewidth=1.2,
+    ax.scatter(good[x_col], good["overall_score"], s=40, color=GREEN, edgecolor="white", linewidth=1.2,
                label=f"Pass ({len(good)})", zorder=3)
-    ax.scatter(bad[x_col], bad["overall_score"], s=48, color=ORANGE, marker="X", edgecolor="white",
+    ax.scatter(bad[x_col], bad["overall_score"], s=48, color=RUST, marker="X", edgecolor="white",
                linewidth=0.8, label=f"Fail ({len(bad)})", zorder=3)
     if stats_r is not None:
         slope, intercept = np.polyfit(df[x_col], df["overall_score"], 1)
@@ -84,7 +84,7 @@ def make_chart(kind, rows, subtitle=""):
 
     if kind == "program":
         groups = sorted(stats["by_program"], key=lambda g: g["mean"])
-        bars = ax.barh([g["program"] for g in groups], [g["mean"] for g in groups], height=0.56, color=BLUE)
+        bars = ax.barh([g["program"] for g in groups], [g["mean"] for g in groups], height=0.56, color=GREEN)
         for bar, g in zip(bars, groups):
             middle = bar.get_y() + bar.get_height() / 2
             ax.annotate(f"{g['mean']:.2f}  (n = {g['count']})", (bar.get_width(), middle),
@@ -115,9 +115,9 @@ def make_chart(kind, rows, subtitle=""):
                             stats["r_attendance"], "attendance point")
 
     elif kind == "histogram":
-        ax.hist(df["overall_score"], bins=range(0, 101, 5), color=BLUE, edgecolor="white", linewidth=2,
+        ax.hist(df["overall_score"], bins=range(0, 101, 5), color=GREEN, edgecolor="white", linewidth=2,
                 label="Students per 5-point bin")
-        ax.axvline(stats["mean"], color=ORANGE, linewidth=2, label=f"Mean ({stats['mean']:.2f})")
+        ax.axvline(stats["mean"], color=RUST, linewidth=2, label=f"Mean ({stats['mean']:.2f})")
         ax.axvline(stats["median"], color=INK, linestyle=":", linewidth=2, label=f"Median ({stats['median']:.2f})")
         _pass_line(ax, vertical=True)
         ax.set(xlabel="Overall score (5-point bins)", ylabel="Number of students",
@@ -130,14 +130,14 @@ def make_chart(kind, rows, subtitle=""):
         data = [df.loc[df["program"] == g["program"], "overall_score"] for g in groups]
         positions = range(1, len(groups) + 1)
         ax.boxplot(data, positions=positions, widths=0.5, patch_artist=True, showfliers=False,
-                   boxprops={"facecolor": "#dbeafe", "edgecolor": BLUE},
-                   medianprops={"color": ORANGE, "linewidth": 2.5},
-                   whiskerprops={"color": BLUE}, capprops={"color": BLUE})
+                   boxprops={"facecolor": "#d6e4dc", "edgecolor": GREEN},
+                   medianprops={"color": RUST, "linewidth": 2.5},
+                   whiskerprops={"color": GREEN}, capprops={"color": GREEN})
         rng = np.random.default_rng(7)  # fixed seed so the jitter looks the same on every refresh
         for pos, values in zip(positions, data):
-            ax.scatter(pos + rng.uniform(-0.16, 0.16, len(values)), values, s=12, color=BLUE, alpha=0.55,
+            ax.scatter(pos + rng.uniform(-0.16, 0.16, len(values)), values, s=12, color=GREEN, alpha=0.55,
                        zorder=3, label="Each student" if pos == 1 else None)
-        ax.plot([], [], color=ORANGE, lw=2.5, label="Median")
+        ax.plot([], [], color=RUST, lw=2.5, label="Median")
         _pass_line(ax)
         ax.set_xticks(list(positions), [f"{SHORT.get(g['program'], g['program'])}\n(n = {g['count']})"
                                         for g in groups])
@@ -150,12 +150,12 @@ def make_chart(kind, rows, subtitle=""):
         groups = stats["by_year"]
         years = [int(g["academic_year"]) for g in groups]
         means = [g["mean"] for g in groups]
-        ax.plot(years, means, color=BLUE, linewidth=2, marker="o", markersize=8, markeredgecolor="white",
+        ax.plot(years, means, color=GREEN, linewidth=2, marker="o", markersize=8, markeredgecolor="white",
                 markeredgewidth=1.5, label="Average overall score", zorder=3)
         for x, y, g in zip(years, means, groups):
             ax.annotate(f"{y:.2f}\n(n = {g['count']})", (x, y), xytext=(0, 10), textcoords="offset points",
                         ha="center", fontsize=8.5, color=INK)
-        ax.axhline(stats["mean"], color=ORANGE, linewidth=1.5, linestyle="-.",
+        ax.axhline(stats["mean"], color=RUST, linewidth=1.5, linestyle="-.",
                    label=f"All-student mean ({stats['mean']:.2f})")
         _pass_line(ax)
         ax.set(xlabel="Academic year", ylabel="Average overall score", ylim=(-4, 114),

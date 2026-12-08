@@ -158,10 +158,9 @@ def create_app(test_config=None):
         rows = repo.query(**filters)
         buffer = io.StringIO()
         writer = csv.writer(buffer)
-        writer.writerow(CSV_HEADERS + ["Result"])
+        writer.writerow(CSV_HEADERS)
         for r in rows:
-            writer.writerow([str(r[c]).removesuffix(".0") if isinstance(r[c], float) else r[c] for c in COLUMNS]
-                            + ["Pass" if r["overall_score"] >= PASS_MARK else "Fail"])
+            writer.writerow([str(r[c]).removesuffix(".0") if isinstance(r[c], float) else r[c] for c in COLUMNS])
         filtered = any(k not in ("sort", "order") for k in active_filters(filters))
         name = "filtered_students.csv" if filtered else "all_students.csv"
         data = io.BytesIO(buffer.getvalue().encode("utf-8"))
@@ -255,7 +254,8 @@ def create_app(test_config=None):
             image = chart_png(kind, _chart_rows(program), "" if program == "all" else program)
         except Exception:  # a drawing problem should not take the whole site down
             app.logger.exception("chart %s failed", kind)
-            abort(500)
+            return render_template("error.html", active="charts", code=500, title="Chart unavailable",
+                                   message="The chart could not be drawn. Reload the chart or choose another view."), 500
         response = send_file(image, mimetype="image/png", as_attachment=request.args.get("download") == "1",
                              download_name=f"{kind}_chart.png")
         response.headers["Cache-Control"] = "no-store"

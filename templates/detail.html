@@ -16,9 +16,7 @@
       <dt>Attendance</dt><dd>{{ '%g'|format(s.attendance) }}% <small class="hint">({{ '%+.1f'|format(ctx.diff_attendance) }} vs. average)</small></dd></dl></div>
   <div class="card"><h2>Score breakdown</h2>
     <div class="scroll" tabindex="0" role="region" aria-label="Score breakdown"><table><thead><tr><th>Component</th><th class="num">Weight</th><th class="num">Score</th><th class="num">Points</th></tr></thead><tbody>
-      <tr><td>Assignment</td><td class="num">30%</td><td class="num">{{ '%g'|format(s.assignment_score) }}</td><td class="num">{{ '%.1f'|format(s.assignment_score*0.3) }}</td></tr>
-      <tr><td>Midterm</td><td class="num">30%</td><td class="num">{{ '%g'|format(s.midterm_score) }}</td><td class="num">{{ '%.1f'|format(s.midterm_score*0.3) }}</td></tr>
-      <tr><td>Final exam</td><td class="num">40%</td><td class="num">{{ '%g'|format(s.final_exam_score) }}</td><td class="num">{{ '%.1f'|format(s.final_exam_score*0.4) }}</td></tr>
+      {% for component in ctx.components %}<tr><td>{{ component.label }}</td><td class="num">{{ component.weight_pct }}%</td><td class="num">{{ '%g'|format(component.score) }}</td><td class="num">{{ '%.1f'|format(component.points) }}</td></tr>{% endfor %}
       <tr><td><b>Overall</b></td><td class="num">100%</td><td></td><td class="num"><b>{{ '%g'|format(s.overall_score) }}</b></td></tr>
     </tbody></table></div></div>
 </div>

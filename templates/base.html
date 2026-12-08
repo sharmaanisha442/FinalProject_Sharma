@@ -1,48 +1,41 @@
+{% from 'icons.html' import icon %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Student Performance Dashboard{% endblock %} | Student Performance Dashboard</title>
+  <title>{% block title %}Dashboard{% endblock %} | Student Performance Dashboard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <aside class="sidebar">
-  <a class="brand" href="{{ url_for('dashboard') }}">
-    <span class="logo">SP</span>
-    <span><strong>Student Performance</strong><small>INFT 5103 &middot; Milestone 5</small></span>
+  <a class="brand" href="{{ url_for('dashboard') }}" aria-label="Student Performance Dashboard">
+    <span class="brand-mark">{{ icon('book') }}</span><span>Student<br> Performance</span>
   </a>
   <nav aria-label="Main navigation">
-    {% for key, endpoint, label in [
-      ('dashboard', 'dashboard', 'Dashboard'), ('explorer', 'explorer', 'Student Explorer'),
-      ('analytics', 'analytics', 'Analytics'), ('charts', 'charts', 'Visualizations'),
-      ('dataset', 'dataset', 'Load Dataset'), ('add', 'add_student', 'Add Student')] %}
-      <a href="{{ url_for(endpoint) }}"{% if active == key %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+    {% for group, items in [('Workspace', [('dashboard','dashboard','Dashboard'),('explorer','explorer','Student Explorer'),('analytics','analytics','Analytics'),('charts','charts','Visualizations')]),('Manage data', [('dataset','dataset','Load Dataset'),('add','add_student','Add Student')])] %}
+    <div class="nav-group"><span class="nav-label">{{ group }}</span>
+      {% for key, endpoint, label in items %}<a href="{{ url_for(endpoint) }}"{% if active == key %} class="active" aria-current="page"{% endif %}>{{ icon(key) }}<span>{{ label }}</span></a>{% endfor %}
+    </div>
     {% endfor %}
   </nav>
-  <div class="sidebar-foot">
-    <span class="dot {{ 'inactive' if not record_count }}"></span> {{ record_count }} student records<br>
-    <small>{{ source if record_count else 'No active dataset' }}</small>
-  </div>
+  <div class="sidebar-foot"><span class="avatar" aria-hidden="true">AS</span><div><strong>Anisha Sharma</strong><small>INFT 5103 · Student</small></div></div>
 </aside>
 <main id="main-content">
   <header class="topbar">
-    <span>Arkansas Tech University &middot; Python Programming</span>
-    <span class="pill">Passing score &ge; {{ pass_mark }}</span>
+    <div class="crumb"><span>Academic workspace</span><i aria-hidden="true">/</i><b>{{ self.title() }}</b></div>
+    <a class="data-status" href="{{ url_for('dataset') }}" title="{{ source }}">{% if record_count %}<span class="source-name">{{ source }}</span>{% endif %}<span class="dot {{ 'inactive' if not record_count }}"></span>{{ 'Dataset active' if record_count else 'Load dataset' }}</a>
   </header>
-  <section class="content">
-    <h1>{% block heading %}{% endblock %}</h1>
-    <p class="lead">{% block lead %}{% endblock %}</p>
-    {% if seed_error %}<div class="alert error" role="alert"><strong>Error:</strong> {{ seed_error }}</div>{% endif %}
+  <div class="content">
+    {% if seed_error %}<div class="alert error" role="alert">{{ seed_error }}</div>{% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="alert {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
-      {% endfor %}
+      {% for category, message in messages %}<div class="alert {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>{% endfor %}
     {% endwith %}
+    {% block page_intro %}<header class="page-heading"><h1>{% block heading %}{% endblock %}</h1><p class="lead">{% block lead %}{% endblock %}</p></header>{% endblock %}
     {% block content %}{% endblock %}
-  </section>
-  <footer>Student Performance Dashboard &middot; Local course project</footer>
+  </div>
+  <footer>Student Performance Dashboard <span>Arkansas Tech University · INFT 5103</span></footer>
 </main>
 </body>
 </html>
