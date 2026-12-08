@@ -1,5 +1,4 @@
-Python 3.12.10
-Command: python -m unittest -v
+Python 3.12.14 - python -m unittest -v
 
 test_add_student_validation_and_success (tests.test_routes.RouteTests.test_add_student_validation_and_success) ... ok
 test_all_pages_open (tests.test_routes.RouteTests.test_all_pages_open) ... ok
@@ -11,6 +10,7 @@ test_instructor_dataset_seeded_on_first_run (tests.test_routes.RouteTests.test_i
 test_intentionally_empty_store_stays_empty_on_restart (tests.test_routes.RouteTests.test_intentionally_empty_store_stays_empty_on_restart) ... ok
 test_missing_seed_file_reported (tests.test_routes.RouteTests.test_missing_seed_file_reported) ... ok
 test_missing_student_404 (tests.test_routes.RouteTests.test_missing_student_404) ... ok
+test_plot_failure_returns_feedback_and_charts_page_can_recover (tests.test_routes.RouteTests.test_plot_failure_returns_feedback_and_charts_page_can_recover) ... ok
 test_rejected_file_lists_bad_rows_and_keeps_the_previous_load_report (tests.test_routes.RouteTests.test_rejected_file_lists_bad_rows_and_keeps_the_previous_load_report) ... ok
 test_reset_filters (tests.test_routes.RouteTests.test_reset_filters) ... ok
 test_search_filter_sort_and_paging (tests.test_routes.RouteTests.test_search_filter_sort_and_paging) ... ok
@@ -24,11 +24,15 @@ test_missing_column_rejected (tests.test_services.LoaderTests.test_missing_colum
 test_missing_overall_and_grade_are_filled (tests.test_services.LoaderTests.test_missing_overall_and_grade_are_filled) ... ok
 test_report_identifies_invalid_rows_and_keeps_supplied_overall (tests.test_services.LoaderTests.test_report_identifies_invalid_rows_and_keeps_supplied_overall) ... ok
 test_structurally_malformed_csv_and_workbook_are_rejected (tests.test_services.LoaderTests.test_structurally_malformed_csv_and_workbook_are_rejected) ... ok
+test_ten_headers_and_valid_letter_and_whole_hours (tests.test_services.LoaderTests.test_ten_headers_and_valid_letter_and_whole_hours) ... ok
 test_unsupported_extension_rejected (tests.test_services.LoaderTests.test_unsupported_extension_rejected) ... ok
 test_xlsx_with_spaced_headers_supported (tests.test_services.LoaderTests.test_xlsx_with_spaced_headers_supported) ... ok
 test_add_update_delete (tests.test_services.RepositoryAndAnalyticsTests.test_add_update_delete) ... ok
+test_chart_marks_match_the_independent_csv (tests.test_services.RepositoryAndAnalyticsTests.test_chart_marks_match_the_independent_csv) ... ok
 test_charts_show_zero_and_perfect_scores (tests.test_services.RepositoryAndAnalyticsTests.test_charts_show_zero_and_perfect_scores) ... ok
+test_each_filter_and_each_numeric_sort_against_source (tests.test_services.RepositoryAndAnalyticsTests.test_each_filter_and_each_numeric_sort_against_source) ... ok
 test_every_chart_renders (tests.test_services.RepositoryAndAnalyticsTests.test_every_chart_renders) ... ok
+test_exactly_sixty_passes (tests.test_services.RepositoryAndAnalyticsTests.test_exactly_sixty_passes) ... ok
 test_filters (tests.test_services.RepositoryAndAnalyticsTests.test_filters) ... ok
 test_grade_rules (tests.test_services.RepositoryAndAnalyticsTests.test_grade_rules) ... ok
 test_search_by_student_id (tests.test_services.RepositoryAndAnalyticsTests.test_search_by_student_id) ... ok
@@ -39,6 +43,6 @@ test_overall_is_calculated_on_the_form (tests.test_services.ValidatorTests.test_
 test_student_form_errors (tests.test_services.ValidatorTests.test_student_form_errors) ... ok
 
 ----------------------------------------------------------------------
-Ran 36 tests in 2.726s
+Ran 41 tests in 6.602s
 
 OK

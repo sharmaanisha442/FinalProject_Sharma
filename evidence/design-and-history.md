@@ -59,7 +59,7 @@ These notes describe the current implementation. The original proposal and a run
 | 4 · Dataset integration | The supplied Student Performance Dashboard website-evidence PDF documents six destinations, the instructor's 200 records, seven charts, validation, filtering and export. The separate PharmaCare report describes a 20-row dataset in another workspace. The current academic project follows the 200-row evidence. |
 | 5 · Final verification | The implementation, local tests, browser figures, download comparisons and extracted archive verification support the software handoff. The final PDF narrative and Blackboard submission are separate steps for the student. |
 
-### Existing local commits
+### Local commits
 
 | Commit | What the commit actually records |
 | --- | --- |
@@ -69,5 +69,9 @@ These notes describe the current implementation. The original proposal and a run
 | `d508732` | Statistics and plots across the full score range. |
 | `7c023d2` | Browser workflow verification and captures. |
 | `f4e7a2f` | Milestone 5 installation and submission instructions. |
+| `7af89c4` | Current design baseline and historical evidence reconciliation. |
+| `6128b5a` | Revised dashboard, input and export corrections, and expanded verification covering the final workflows. |
+
+The final evidence commit contains the captured screens, five downloads, test results, handoff notes and README. The ZIP includes its exact Git hash in `evidence/source-revision.txt`.
 
 The current completion sequence is design reconciliation → interface and data corrections → browser evidence → clean ZIP verification. Original submission dates and personal reflections belong in the student's report.
