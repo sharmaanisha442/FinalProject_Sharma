@@ -1,123 +1,103 @@
 # Student Performance Dashboard
 
-INFT 5103 Python Programming, Milestone 4
-Author: Anisha Sharma
+Anisha Sharma · INFT 5103 Python Programming · Arkansas Tech University · Milestone 5
 
-A Flask web application for loading, exploring, analyzing and charting the
-instructor-provided student performance dataset
-(`data/Student_Performance_Dataset.csv`: 200 students, 10 columns, four programs).
+A local Flask app for exploring the instructor's synthetic student performance dataset. Load or restore the source data, compare programs, find individual records, and download the full set of matches as CSV.
 
-## Requirements
+## Run locally
 
-- Python 3.10 or newer
-- Packages listed in `requirements.txt` (Flask, pandas, Matplotlib, openpyxl)
+The release was tested with **Python 3.12.10 on Windows**. Install Python 3.12 and open a terminal in the `Student_Performance_Dashboard` folder, which contains `app.py`.
 
-## Setup and run
-
-Windows PowerShell:
+**Windows PowerShell**
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python app.py
 ```
 
-macOS / Linux:
+If PowerShell blocks script activation, use `.\.venv\Scripts\python.exe` for the last two commands. If your Python installation uses the Windows launcher, run `py -3.12 -m venv .venv` to create the environment.
+
+**macOS or Linux**
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
 ```
 
-Then open http://127.0.0.1:5000 in a browser. Stop the server with Ctrl+C.
+Open <http://127.0.0.1:5000>. Stop the server with Ctrl+C.
 
-On the first run the app creates `instance/students.db` (SQLite) and loads
-`data/Student_Performance_Dataset.csv` into it automatically. Delete the `instance`
-folder to start fresh, or click **Restore instructor dataset** on the Load Dataset page.
-If the CSV is missing from `data/`, the site still opens and shows an error banner
-asking you to upload the file.
+The direct dependencies are Flask 3.1.3, Werkzeug 3.1.9, pandas 3.1.2, openpyxl 3.1.5, Matplotlib 3.11.2, and NumPy 2.5.5. The Python standard library supplies SQLite, CSV file handling, and unittest.
 
-## Dataset
+## Explore the app
 
-| Column | Type | Description |
-|---|---|---|
-| Student_ID | String | Unique student identifier (S0001-S0200) |
-| Program | String | Computer Science, Information Technology, Cybersecurity or Data Science |
-| Academic_Year | Integer | 1-4 |
-| Study_Hours_Per_Week | Integer | Weekly study hours |
-| Attendance_Percent | Integer | Attendance percentage |
-| Assignment_Score | Integer | Out of 100 |
-| Midterm_Score | Integer | Out of 100 |
-| Final_Exam_Score | Integer | Out of 100 |
-| Overall_Score | Float | 30% assignment + 30% midterm + 40% final |
-| Grade | String | A 90+, B 80-89.9, C 70-79.9, D 60-69.9, F below 60 |
+| Page | What to do |
+| --- | --- |
+| Dashboard | Read the active dataset summary, compare program means and grade counts, and open the Explorer. |
+| Student Explorer | Search by complete or partial ID. Combine program, year, grade, result, and score-range filters. Sort by ID, overall score, attendance, or study hours in either direction. |
+| Student details and Add Student | Open a record for scores and rankings, or add, edit, and delete students. The app derives overall score and grade from the component scores on save. |
+| Analytics | Review summary statistics for the entire active dataset, including grade counts, program means, and Pearson correlations. |
+| Visualizations | Review seven charts for all programs or for one program, including program means, grade counts, and study hours versus score. Each chart has a PNG download. |
+| Load Dataset | Upload or merge a CSV/XLSX file, review the validation report and preview, or click **Restore instructor dataset**. |
 
-Pass = overall score of 60 or higher (instructor rule).
+An exact ID takes precedence when it exists. Partial input can match several IDs. On metric ties, ascending Student ID determines the order. **Reset filters** returns to the first page of the full roster. CSV exports include every matching row in the selected order across all pages. The download is named `filtered_students.csv` for a filtered scope and `all_students.csv` for the full scope. Both contain the ten original field names followed by `Result` (Pass or Fail).
 
-## Pages
+## Source data and validation
 
-| Page | URL | What it does |
-|---|---|---|
-| Dashboard | `/` | Totals, average score, pass rate, attendance, program table, top and lowest students |
-| Load Dataset | `/dataset` | Upload .csv/.xlsx (Replace or Merge), load report, 10-column preview, restore instructor file |
-| Student Explorer | `/students` | Search by Student ID; filter by program, year, grade, result, score range; sort by overall score, attendance or study hours; paging; reset; export CSV |
-| Student detail | `/students/<id>` | Rank overall and within program, score breakdown, edit and delete |
-| Add Student | `/students/new` | Validated form; overall score and grade are calculated automatically |
-| Analytics | `/analytics` | Eight summary cards, program averages, grade counts, study-hour bands, year averages |
-| Visualizations | `/charts` | Seven Matplotlib charts, each can be limited to one program, PNG download |
+The original `data/Student_Performance_Dataset.csv` contains 200 unique IDs in Computer Science, Cybersecurity, Data Science, and Information Technology. A fresh checkout seeds `instance/students.db` from this file. The submission ZIP includes a clean pre-seeded snapshot. Imports, restores, and edits write to SQLite. To restore the instructor records after changes, open **Load Dataset** and click **Restore instructor dataset**.
 
-## Data checks on upload
+| CSV field | Rule |
+| --- | --- |
+| Student_ID | Unique ID, with 1 to 3 letters followed by 1 to 6 digits. Case is normalized. |
+| Program | One of the four course programs. Case and extra spaces are normalized. |
+| Academic_Year | Whole number from 1 to 4. |
+| Study_Hours_Per_Week | Finite number from 0 to 80. |
+| Attendance_Percent | Finite percentage from 0 to 100. |
+| Assignment_Score, Midterm_Score, Final_Exam_Score | Finite scores from 0 to 100. |
+| Overall_Score | Finite score from 0 to 100. A blank or omitted value is calculated as 30% assignment + 30% midterm + 40% final exam, rounded to a tenth. |
+| Grade | Derived when missing or inconsistent. A starts at 90, B at 80, C at 70, and D at 60. Scores below 60 are F. |
 
-- Only .csv and .xlsx, 2 MB max, file must not be empty, all required columns present
-  (headers are matched without regard to case or spaces).
-- Per row: Student_ID format (e.g. S0001), one of the four programs, year 1-4,
-  study hours 0-80, attendance and all scores 0-100, numbers must be numeric.
-- Duplicate Student_IDs: first row kept, later ones listed in the load report.
-- A blank Overall_Score is calculated from the three components; a blank or wrong
-  Grade is re-derived from the overall score. Each fix is listed in the load report.
-- If no row is valid, the upload is rejected and the existing data is kept.
+Passing begins at **60 inclusive**. All 200 instructor scores match the weighting. For an upload with a supplied valid overall score, the loader keeps that score and reports a weighting difference over 0.5 points.
 
-## Project structure
+Uploads are limited to 2 MB and accept UTF-8 CSV or the first worksheet of an XLSX workbook. Headers are matched after normalizing case and spaces. The first valid row for each ID is kept, and subsequent duplicates or invalid rows are listed. Replace stores the accepted rows as the active dataset. Merge inserts new IDs and updates matching IDs. A structurally malformed file or an upload with zero valid records leaves the current dataset available. The latest successful load report is saved with the source metadata.
 
-```
-app.py                     Flask routes (request/response only)
-services/rules.py          Pass mark, grade bands, 30/30/40 weighting, column names
-services/dataset_loader.py pandas CSV/XLSX reading, cleaning and row validation
-services/repository.py     SQLite storage, search/filter/sort queries, add/edit/delete
-services/validator.py      Form, filter and paging validation
-services/analytics.py      Summary statistics (pandas)
-services/charts.py         Matplotlib charts rendered to PNG
-templates/                 Jinja2 pages (base layout with sidebar + one file per page)
-static/style.css           Styles
-data/                      Instructor-provided dataset
-tests/                     unittest suite (services + Flask routes)
-screenshots/               Screenshots of the running application (Part 3 evidence)
-```
+## Python design
 
-## Tests
+- `app.py` handles forms, query strings, templates, and downloads.
+- `services/dataset_loader.py` parses the input and builds a `LoadReport` with accepted rows, skips, and repairs.
+- `services/repository.py` uses `StudentRepository` to bind query parameters and update SQLite in transactions.
+- `services/rules.py` and `services/validator.py` share scoring rules, finite number checks, and form/filter validation.
+- `services/analytics.py` groups and summarizes records with pandas. `services/charts.py` renders Matplotlib PNGs.
+- `templates/` and `static/` contain the Jinja pages and local styles.
 
-```bash
+## Verification and evidence
+
+```text
 python -m unittest -v
 ```
 
-29 tests cover the loader (bad rows, missing values, wrong file types, xlsx),
-SQLite search/filter/sort, the statistics, the validators, all seven charts and
-twelve Flask route checks (uploads, filters, reset, export, paging, 404, missing file).
-See `TEST_RESULTS.txt` for the latest run.
+See [the unittest log](test_evidence/unittest_results.txt) and [browser verification](test_evidence/browser_results.md). `screenshots/` contains fresh captures from the running site. `sample_exports/` contains the Grade A, all Data Science, and full-roster downloads checked against the source.
 
-## Notes
+To rerun the browser cases and recapture the evidence, stop any server using port 5000 and run:
 
-This is a local course prototype using the Flask development server. It has no login,
-and it should not be used for real student records outside the course.
-
-## Re-capturing the screenshots (optional)
-
-`tests/capture_screenshots.py` drives the running site with Playwright and saves full-page
-screenshots. It needs `pip install playwright` and `playwright install chromium`, and its
-`executable_path` points to Google Chrome; remove that argument to use Playwright's Chromium.
-
-```bash
-python app.py            # in one terminal
-python tests/capture_screenshots.py screenshots data/Student_Performance_Dataset.csv
+```text
+python -m pip install playwright
+python -m playwright install chromium
+python tests/capture_screenshots.py --output-dir browser_evidence
 ```
+
+An installed Chrome or Edge can be selected with `--channel chrome` or `--channel msedge`. The script creates a temporary project copy and database, starts Flask, checks the browser workflows, and saves screenshots and downloads in the specified folder.
+
+## Demo
+
+1. Open **Load Dataset** and load or restore the instructor CSV. Check the 200 rows and preview.
+2. In **Student Explorer**, search for S0042, open its details, and reset the filters.
+3. Select Data Science and Year 2, sort by overall score descending, and verify the ten matches.
+4. View Analytics and switch between the program, grade, and study-hours charts.
+5. Export Grade A by overall score descending. Confirm eight rows and S0193 first.
+6. Submit the Load Dataset form with no file selected. The app reports the missing file and keeps the 200 records.
+
+The app is a local Flask course project using synthetic data and a single SQLite store. Local users share that store. The analysis is descriptive and the associations are correlations. The app has no user accounts and is intended for local course use.
