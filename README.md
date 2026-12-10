@@ -4,6 +4,10 @@ Anisha Sharma · INFT 5103 Python Programming · Arkansas Tech University · Mil
 
 A local Flask app for exploring the instructor's synthetic student performance dataset. Load or restore the source data, compare programs, find individual records, and download the full set of matches as CSV.
 
+## Milestone 5 submission
+
+Public GitHub repository for the Blackboard submission: <https://github.com/sharmaanisha442/FinalProject_Sharma>
+
 ## Run locally
 
 Use **Python 3.12 on Windows**. The app and tests were exercised with Python 3.12.10, and the clean virtual-environment check uses Python 3.12.14. Install Python 3.12 and open a terminal in the `Student_Performance_Dashboard` folder, which contains `app.py`.
