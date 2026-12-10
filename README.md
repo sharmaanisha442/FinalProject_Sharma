@@ -108,8 +108,6 @@ An installed Chrome or Edge can be selected with `--channel chrome` or `--channe
 
 The app is a local Flask course project using synthetic data and a single SQLite store. Local users share that store. The analysis is descriptive and the associations are correlations. The app has no user accounts and is intended for local course use.
 
-## Acknowledgments
-
-Anisha Sharma's supplied Student Performance Dashboard source and Milestone 4 website evidence establish the project baseline. The instructor provided the synthetic CSV and assignment requirements. OpenAI Codex assisted with the final interface implementation, data validation, automated and browser tests, screenshots, documentation, and packaging.
+## Assets and licenses
 
 The application uses Flask/Jinja, pandas, openpyxl, Matplotlib and NumPy. Fonts and the dashboard image are served from the project for offline use after installation. DM Sans and Instrument Serif are distributed under the SIL Open Font License. Both notices are included in `static/fonts/`. [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) · [Instrument Serif](https://github.com/google/fonts/tree/main/ofl/instrumentserif) · [Library photograph on Unsplash](https://images.unsplash.com/photo-1507842217343-583bb7270b66)
